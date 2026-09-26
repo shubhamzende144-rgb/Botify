@@ -13,7 +13,26 @@ Server-only configuration, injected by the host, never committed:
 
 Do not prefix those with `VITE_`. The browser only needs the public origin of this app, which the widget reads from its own script URL.
 
-`npm run build` compiles the app, copies the embedded Postgres runtime next to the server bundle, and applies SQL migrations when `DATABASE_URL` is set. A host without `DATABASE_URL` uses that embedded database. Production should set `DATABASE_URL`.
+`npm run build` compiles the Vercel output, copies the embedded Postgres runtime next to that server bundle, and applies SQL migrations when `DATABASE_URL` is set. A host without `DATABASE_URL` uses that embedded database. Production should set `DATABASE_URL`.
+
+## Render
+
+Use one web service from this repository. Do not add a second backend.
+
+- Build command: `npm run build:render`
+- Start command: `npm start`
+
+`build:render` sets `NITRO_PRESET=render-com`, which is Nitro's Node server preset for Render (`node-server` plus static files). The default `npm run build` stays on the Vercel preset. `npm start` applies pending SQL migrations when `DATABASE_URL` is set, then listens on `0.0.0.0` and Render's `PORT`.
+
+Set these on the Render service, not in Git and not as `VITE_` variables:
+
+- `DATABASE_URL` — Render Postgres connection string
+- `BETTER_AUTH_URL` — the public `https://…onrender.com` origin
+- `BETTER_AUTH_SECRET` — a long random session secret
+- `XAI_API_KEY` while Grok is the provider
+- `LLM_PROVIDER=llama`, `LLAMA_API_KEY`, `LLAMA_API_BASE`, and `LLM_MODEL` only when answers should come from Llama
+
+Leave `LLM_PROVIDER` unset to keep Grok. `VITE_AUTH_ENABLED` does not need to be set; auth stays on unless it is exactly `false`.
 
 Health: `GET /health` returns database status and whether answer generation is configured.
 

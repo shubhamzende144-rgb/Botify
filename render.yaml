@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: botify
+    runtime: node
+    buildCommand: npm run build:render
+    startCommand: npm start
+    healthCheckPath: /health
