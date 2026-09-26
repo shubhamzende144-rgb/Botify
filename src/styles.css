@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-background: #0c0d0f;
+  --color-foreground: #f3f3f1;
+  --color-card: #141518;
+  --color-card-foreground: #f3f3f1;
+  --color-muted: #1c1d21;
+  --color-muted-foreground: #9b9ba3;
+  --color-border: #2a2b30;
+  --color-primary: #ecece8;
+  --color-primary-foreground: #121316;
+  --color-accent: #222328;
+  --color-accent-foreground: #f3f3f1;
+  --color-destructive: #d36b62;
+  --color-ok: #8ea392;
+  --color-warn: #c4a574;
+  --color-ring: #8e93a0;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-foreground) 18%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
