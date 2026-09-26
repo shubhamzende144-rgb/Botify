@@ -66,3 +66,44 @@ export function retrieve(
     .slice(0, limit)
     .map((row) => ({ ...row, score: row.raw / best }));
 }
+
+export async function retrieveForBot(input: {
+  question: string;
+  chunks: Retrievable[];
+  organizationId: string;
+  botId: string;
+  topK: number;
+  threshold: number;
+}): Promise<ScoredChunk[]> {
+  if ((process.env.VECTOR_STORE || "bm25").trim().toLowerCase() === "chroma") {
+    try {
+      const { queryVectors } = await import("./vectors.server.ts");
+      const hits = await queryVectors({
+        organizationId: input.organizationId,
+        botId: input.botId,
+        question: input.question,
+        topK: input.topK,
+        threshold: input.threshold,
+      });
+      if (hits.length) {
+        const byId = new Map(input.chunks.map((chunk) => [chunk.id, chunk]));
+        return hits.map((hit) => {
+          const chunk = byId.get(hit.id);
+          return {
+            id: hit.id,
+            content: chunk?.content || hit.text,
+            title: chunk?.title || hit.title,
+            sourceUrl: chunk?.sourceUrl ?? hit.sourceUrl,
+            documentId: chunk?.documentId || hit.documentId,
+            sourceId: chunk?.sourceId || hit.sourceId,
+            raw: hit.score,
+            score: hit.score,
+          };
+        });
+      }
+    } catch (error) {
+      console.error("[keel] vector retrieve failed, using BM25", error);
+    }
+  }
+  return retrieve(input.question, input.chunks, input.topK, input.threshold);
+}

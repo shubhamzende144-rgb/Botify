@@ -1,6 +1,7 @@
 import { captureLead, publicBotConfig, recordFeedback, widgetChat } from "./chat.server";
 import { AppError } from "./errors";
 import { assertPublicId } from "./ids";
+import { answerGenerationConfigured } from "./llm.server";
 
 const VISITOR = /^[a-zA-Z0-9_-]{8,64}$/;
 
@@ -154,8 +155,8 @@ export async function health(): Promise<Response> {
       ok: true,
       database: "up",
       latencyMs: Date.now() - started,
-      aiConfigured: Boolean(process.env.XAI_API_KEY),
-      retrieval: "bm25",
+      aiConfigured: answerGenerationConfigured(),
+      retrieval: (process.env.VECTOR_STORE || "bm25").trim().toLowerCase() === "chroma" ? "chroma" : "bm25",
     });
   } catch (error) {
     console.error("[keel] health", error);

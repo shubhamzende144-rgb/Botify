@@ -6,6 +6,7 @@ import { AppError } from "./errors";
 import { extractUpload } from "./files.server";
 import { id } from "./ids";
 import type { Source } from "./types";
+import { dropSourceVectors, replaceSourceVectors } from "./vectors.server";
 
 export type IngestDoc = { title: string; url: string | null; content: string };
 
@@ -24,29 +25,59 @@ export async function writeDocuments(
   await database`delete from documents where source_id = ${input.sourceId}`;
   let documents = 0;
   let chunks = 0;
+  const indexed: {
+    id: string;
+    documentId: string;
+    title: string;
+    sourceUrl: string | null;
+    text: string;
+  }[] = [];
   for (const doc of input.docs) {
     const content = doc.content.replace(/\u0000/g, "").trim().slice(0, 80_000);
     if (content.length < 20) continue;
     const docId = id("doc");
+    const title = doc.title.slice(0, 180);
     await database`
       insert into documents (id, organization_id, bot_id, source_id, title, source_url, content)
       values (
         ${docId}, ${input.organizationId}, ${input.botId}, ${input.sourceId},
-        ${doc.title.slice(0, 180)}, ${doc.url}, ${content}
+        ${title}, ${doc.url}, ${content}
       )
     `;
     documents += 1;
     for (const chunk of chunkText(content, input.chunkSize, input.chunkOverlap)) {
+      const chunkId = id("chk");
       await database`
         insert into chunks (
           id, organization_id, bot_id, source_id, document_id, chunk_index, content, source_url, title
         ) values (
-          ${id("chk")}, ${input.organizationId}, ${input.botId}, ${input.sourceId}, ${docId},
-          ${chunk.index}, ${chunk.content}, ${doc.url}, ${doc.title.slice(0, 180)}
+          ${chunkId}, ${input.organizationId}, ${input.botId}, ${input.sourceId}, ${docId},
+          ${chunk.index}, ${chunk.content}, ${doc.url}, ${title}
         )
       `;
+      indexed.push({
+        id: chunkId,
+        documentId: docId,
+        title,
+        sourceUrl: doc.url,
+        text: chunk.content,
+      });
       chunks += 1;
     }
+  }
+  if (documents > 0) {
+    await replaceSourceVectors({
+      organizationId: input.organizationId,
+      botId: input.botId,
+      sourceId: input.sourceId,
+      chunks: indexed,
+    });
+  } else {
+    await dropSourceVectors({
+      organizationId: input.organizationId,
+      botId: input.botId,
+      sourceId: input.sourceId,
+    });
   }
   const note = input.notes?.filter(Boolean).slice(0, 6).join(" · ") || null;
   const status = documents > 0 ? "ready" : "error";
@@ -261,6 +292,11 @@ export async function deleteSource(userId: string, sourceId: string) {
   if (!source) throw new AppError("Source not found", 404);
   await requireBot(userId, source.bot_id, true);
   await database`delete from data_sources where id = ${source.id}`;
+  await dropSourceVectors({
+    organizationId: source.organization_id,
+    botId: source.bot_id,
+    sourceId: source.id,
+  });
   await audit(database, {
     organizationId: source.organization_id,
     actorId: userId,

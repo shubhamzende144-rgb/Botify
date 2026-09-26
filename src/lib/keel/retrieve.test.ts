@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { retrieve, type Retrievable } from "./retrieve.ts";
+import { retrieve, retrieveForBot, type Retrievable } from "./retrieve.ts";
 
 const chunks: Retrievable[] = [
   {
@@ -30,4 +30,17 @@ test("retrieve ranks the passage that matches the question", () => {
 test("retrieve stays empty when nothing matches", () => {
   const hits = retrieve("quantum lattice embroidery", chunks, 3, 0.3);
   assert.equal(hits.length, 0);
+});
+
+test("retrieveForBot keeps BM25 when chroma is off", async () => {
+  delete process.env.VECTOR_STORE;
+  const hits = await retrieveForBot({
+    question: "How long does shipping take?",
+    chunks,
+    organizationId: "org",
+    botId: "bot",
+    topK: 3,
+    threshold: 0.3,
+  });
+  assert.equal(hits[0]?.id, "1");
 });

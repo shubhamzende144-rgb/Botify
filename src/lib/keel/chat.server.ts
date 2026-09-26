@@ -6,7 +6,7 @@ import { id } from "./ids";
 import { generateAnswer } from "./llm.server";
 import { buildMessages, estimateTokens, looksUnanswered, sanitizeUserText, toPlainAnswer } from "./prompt";
 import { takeToken } from "./rate.server";
-import { retrieve, type Retrievable } from "./retrieve";
+import { retrieveForBot, type Retrievable } from "./retrieve";
 import type { Bot, ChatTurn, Citation, ConversationMessage, ConversationSummary, Lead } from "./types";
 import { hostAllowed } from "./widget";
 
@@ -161,7 +161,14 @@ export async function answerQuestion(input: {
     documentId: row.document_id,
     sourceId: row.source_id,
   }));
-  const hits = retrieve(question, corpus, input.bot.topK, input.bot.similarityThreshold);
+  const hits = await retrieveForBot({
+    question,
+    chunks: corpus,
+    organizationId: input.bot.organizationId,
+    botId: input.bot.id,
+    topK: input.bot.topK,
+    threshold: input.bot.similarityThreshold,
+  });
   let answer: string;
   let unanswered: boolean;
   if (!hits.length) {
