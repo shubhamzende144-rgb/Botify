@@ -153,6 +153,31 @@ export async function signIn(
 }
 
 /**
+ * Google sign-in goes directly to Google through Better Auth.
+ * It does not use the Grok broker or the preview client. X still uses `signIn`.
+ */
+export async function signInWithGoogle(
+  opts: { callbackURL?: string; errorCallbackURL?: string } = {},
+): Promise<void> {
+  const callbackURL = opts.callbackURL ?? "/app";
+  const errorCallbackURL = opts.errorCallbackURL ?? "/login";
+  await runPreSignInSignOut({
+    livePreview: inLivePreview(),
+    hasBearer: Boolean(getBearerToken()),
+    requestSignOut: () => authClient.signOut(),
+    clearToken: () => setBearerToken(null),
+  });
+  const { data, error } = await authClient.signIn.social({
+    provider: "google",
+    callbackURL,
+    errorCallbackURL,
+    disableRedirect: true,
+  });
+  if (error) throw new Error(error.message ?? "Google sign-in failed");
+  if (data?.url) window.location.href = data.url;
+}
+
+/**
  * Open `/auth/popup` in a new window. Must run synchronously inside the click
  * handler (no await before this). The path is served by the template Vite
  * plugin (`authPopupPlugin` in vite.config.ts) — NOT by a React route.

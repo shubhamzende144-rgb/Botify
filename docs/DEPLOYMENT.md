@@ -29,6 +29,7 @@ Set these on the Render service, not in Git and not as `VITE_` variables:
 - `DATABASE_URL` — Render Postgres connection string
 - `BETTER_AUTH_URL` — exactly `https://botify-x03q.onrender.com` (no path, no trailing slash)
 - `BETTER_AUTH_SECRET` — a long random session secret
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Google Cloud web client. The authorized redirect URI is `https://botify-x03q.onrender.com/api/auth/callback/google`. Google does not use the Grok broker.
 - `XAI_API_KEY` while Grok is the provider
 - `LLM_PROVIDER=llama`, `LLAMA_API_KEY`, `LLAMA_API_BASE`, and `LLM_MODEL` only when answers should come from Llama
 

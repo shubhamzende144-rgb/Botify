@@ -1,7 +1,8 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { GROK_PROVIDERS, authClient, authEnabled, signIn } from "@/lib/auth/client";
+import { GROK_PROVIDERS, authClient, authEnabled, signIn, signInWithGoogle } from "@/lib/auth/client";
+import { brokerLoginProviderIds } from "@/lib/auth/google-login";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
@@ -105,7 +106,19 @@ function LoginPage() {
           <p className="mt-6 text-sm text-muted-foreground">Sign-in is disabled.</p>
         )}
         <div className="mt-6 space-y-2">
-          {GROK_PROVIDERS.map((provider) => (
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            onClick={() =>
+              signInWithGoogle({ callbackURL: "/app" }).catch((error: unknown) =>
+                toast.error(error instanceof Error ? error.message : "Sign-in failed"),
+              )
+            }
+          >
+            Continue with Google
+          </Button>
+          {GROK_PROVIDERS.filter((provider) => brokerLoginProviderIds([provider.providerId]).length > 0).map((provider) => (
             <Button
               key={provider.providerId}
               type="button"
