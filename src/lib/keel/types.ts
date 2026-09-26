@@ -1,3 +1,7 @@
+import type { WidgetLook } from "./widget";
+
+export type { WidgetLook };
+
 export type Role = "owner" | "admin" | "member";
 
 export type OrgSummary = {
@@ -32,6 +36,7 @@ export type Bot = {
   topK: number;
   similarityThreshold: number;
   allowAllOrigins: boolean;
+  widget: WidgetLook;
   domains: string[];
   role: Role;
   createdAt: string;
@@ -88,6 +93,8 @@ export type ConversationSummary = {
   id: string;
   visitorId: string;
   channel: string;
+  origin: string | null;
+  status: "open" | "answered" | "unanswered";
   updatedAt: string;
   preview: string;
 };
@@ -108,10 +115,20 @@ export type Analytics = {
   feedbackUp: number;
   feedbackDown: number;
   tokens: number;
+  widgetSessions: number;
+  lastWidgetOrigin: string | null;
   series: { day: string; messages: number }[];
   samples: { content: string; createdAt: string }[];
   used: number;
   limit: number;
+};
+
+export type Lead = {
+  id: string;
+  email: string;
+  note: string;
+  conversationId: string | null;
+  createdAt: string;
 };
 
 export type Activity = {

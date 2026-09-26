@@ -4,6 +4,7 @@ import { chunkText } from "./chunk";
 import { id, publicId } from "./ids";
 import { planLimit, isPlan, type PlanId } from "./plans";
 import type { Activity, Bot, Member, OrgSummary, Overview, Role, Source, Workspace } from "./types";
+import { defaultWidget, sanitizeWidget, type WidgetLook } from "./widget";
 
 type BotRecord = {
   id: string;
@@ -239,10 +240,37 @@ export async function mapBot(database: Sql, row: BotRecord): Promise<Bot> {
     topK: Number(row.top_k),
     similarityThreshold: Number(row.similarity_threshold),
     allowAllOrigins: Boolean(row.allow_all_origins),
+    widget: await widgetLook(database, row.id),
     domains: domains.map((d) => d.domain),
     role: asRole(row.member_role),
     createdAt: String(row.created_at),
   };
+}
+
+export async function widgetLook(database: Sql, botId: string): Promise<WidgetLook> {
+  const rows = await database<{
+    welcome: string;
+    logo_url: string;
+    position: string;
+    theme: string;
+    icon: string;
+    width: number;
+    height: number;
+  }>`
+    select welcome, logo_url, position, theme, icon, width, height
+    from bot_widgets where bot_id = ${botId}
+  `;
+  const row = rows[0];
+  if (!row) return defaultWidget();
+  return sanitizeWidget({
+    welcome: row.welcome,
+    logoUrl: row.logo_url,
+    position: row.position === "left" ? "left" : "right",
+    theme: row.theme === "dark" ? "dark" : "light",
+    icon: row.icon === "help" || row.icon === "message" ? row.icon : "chat",
+    width: Number(row.width),
+    height: Number(row.height),
+  });
 }
 
 export async function requireBot(userId: string, botId: string, write = false): Promise<Bot> {

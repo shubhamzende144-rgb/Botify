@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   checkIntegration,
   dropIntegration,
+  fetchAnalytics,
   fetchBot,
   fetchIntegrations,
   findOrder,
@@ -13,7 +14,8 @@ import {
   upsertIntegration,
 } from "@/lib/keel/api";
 import { errText } from "@/lib/keel/format";
-import type { Bot, IntegrationView } from "@/lib/keel/types";
+import { embedSnippet } from "@/lib/keel/widget";
+import type { Analytics, Bot, IntegrationView } from "@/lib/keel/types";
 import { Badge, statusTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
@@ -29,9 +31,12 @@ const providers = [
   { id: "woocommerce", label: "WooCommerce" },
 ] as const;
 
+const platforms = ["HTML", "WordPress", "Shopify", "Next.js", "React"] as const;
+
 function InstallPage() {
   const { botId } = Route.useParams();
   const [bot, setBot] = useState<Bot | null>(null);
+  const [stats, setStats] = useState<Analytics | null>(null);
   const [domains, setDomains] = useState("");
   const [items, setItems] = useState<IntegrationView[]>([]);
   const [provider, setProvider] = useState<(typeof providers)[number]["id"]>("postgres");
@@ -45,20 +50,23 @@ function InstallPage() {
   const [orderNumber, setOrderNumber] = useState("");
   const [email, setEmail] = useState("");
   const [orderResult, setOrderResult] = useState("");
+  const [platform, setPlatform] = useState<(typeof platforms)[number]>("HTML");
 
   const snippet = useMemo(() => {
     if (!bot || typeof window === "undefined") return "";
-    return `<script\n  src="${window.location.origin}/widget.js"\n  data-bot-id="${bot.publicId}"\n  async>\n</script>`;
+    return embedSnippet(window.location.origin, bot.publicId);
   }, [bot]);
 
   async function load() {
-    const [nextBot, nextItems] = await Promise.all([
+    const [nextBot, nextItems, nextStats] = await Promise.all([
       fetchBot({ data: { botId } }),
       fetchIntegrations({ data: { botId } }),
+      fetchAnalytics({ data: { botId } }).catch(() => null),
     ]);
     setBot(nextBot);
     setDomains(nextBot.domains.join("\n"));
     setItems(nextItems);
+    setStats(nextStats);
   }
 
   useEffect(() => {
@@ -100,11 +108,19 @@ function InstallPage() {
 
   if (!bot) return <div className="h-40 animate-pulse rounded-xl bg-muted" />;
 
+  const installed = (stats?.widgetSessions ?? 0) > 0;
+  const guide = platformGuide(platform);
+
   return (
     <div className="space-y-8">
       <section className="rounded-xl border border-border bg-card p-4">
-        <h2 className="font-medium">Embed snippet</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Public bot id {bot.publicId}. This is not a secret.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-medium">Embed snippet</h2>
+          <Badge tone={installed ? "ok" : "warn"}>{installed ? "Receiving website chats" : "Waiting for first chat"}</Badge>
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Public bot id {bot.publicId}. Paste this on a site you already have. It is not a secret and it does not create a new website.
+        </p>
         <pre className="mt-3 overflow-x-auto rounded-lg bg-background p-3 font-mono text-xs">{snippet}</pre>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button
@@ -112,23 +128,39 @@ function InstallPage() {
             variant="secondary"
             onClick={() => navigator.clipboard.writeText(snippet).then(() => toast.success("Copied"))}
           >
-            Copy snippet
+            Copy code
           </Button>
-          <a className="inline-flex h-11 items-center px-3 text-sm text-muted-foreground" href={`/c/${bot.publicId}`} target="_blank" rel="noreferrer">
-            Open hosted chat
-          </a>
         </div>
+        <p className="mt-4 text-sm text-muted-foreground">
+          {installed
+            ? `${stats?.widgetSessions} website conversation${stats?.widgetSessions === 1 ? "" : "s"}${stats?.lastWidgetOrigin ? ` · last from ${stats.lastWidgetOrigin}` : ""}.`
+            : "No website conversation yet. The preview below uses this app, so it does not count as installed."}
+          {bot.status === "paused" ? " This bot is paused, so visitors cannot send messages." : ""}
+        </p>
         <iframe
           title="Widget preview"
-          className="mt-4 h-80 w-full rounded-lg border border-border bg-background"
+          className="mt-4 h-[640px] w-full rounded-lg border border-border bg-[#d9d4cc]"
           sandbox="allow-scripts allow-same-origin allow-forms"
-          srcDoc={`<!doctype html><html><body style="margin:0;background:#d9d9d4;font-family:sans-serif"><p style="padding:24px;color:#222">Your website</p><script src="${window.location.origin}/widget.js" data-bot-id="${bot.publicId}" async></script></body></html>`}
+          srcDoc={`<!doctype html><html><body style="margin:0;background:#d9d4cc;font-family:sans-serif"><p style="padding:24px;color:#222">Your existing website</p><script src="${window.location.origin}/widget.js" data-bot-id="${bot.publicId}" async></script></body></html>`}
         />
       </section>
+
       <section className="space-y-3">
-        <h2 className="font-medium">Allowed domains</h2>
+        <h2 className="font-medium">Where to paste it</h2>
+        <div className="flex flex-wrap gap-2">
+          {platforms.map((item) => (
+            <Button key={item} type="button" size="sm" variant={item === platform ? "primary" : "secondary"} onClick={() => setPlatform(item)}>
+              {item}
+            </Button>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">{guide}</p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-medium">Allowed websites</h2>
         <p className="text-sm text-muted-foreground">
-          Leave this empty and allow every origin, or list hosts such as example.com. The app itself can always preview the bot.
+          New bots accept every website so the snippet works immediately. Turn that off and list hosts such as shop.example.com when you want to lock it. You can register more than one site. This app can always preview the bot.
         </p>
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -142,8 +174,15 @@ function InstallPage() {
           value={domains}
           onChange={(event) => setDomains(event.target.value)}
           className="min-h-24 w-full rounded-md border border-border bg-background p-3 font-mono text-xs"
-          placeholder="example.com"
+          placeholder={"shop.example.com\nwww.example.com"}
         />
+        <p className="text-sm text-muted-foreground">
+          {bot.allowAllOrigins
+            ? "Any website can open this bot."
+            : bot.domains.length
+              ? `Locked to ${bot.domains.join(", ")}.`
+              : "No websites registered yet. Only this app can use the bot until you add one."}
+        </p>
         <Button
           type="button"
           onClick={() => {
@@ -169,14 +208,15 @@ function InstallPage() {
                   },
                 });
                 setBot(next);
-                toast.success("Domains saved");
+                toast.success("Websites saved");
               })
               .catch((error: unknown) => toast.error(errText(error)));
           }}
         >
-          Save domains
+          Save websites
         </Button>
       </section>
+
       <section className="space-y-4">
         <h2 className="font-medium">Connectors</h2>
         <p className="text-sm text-muted-foreground">
@@ -327,4 +367,20 @@ function InstallPage() {
       </section>
     </div>
   );
+}
+
+function platformGuide(platform: (typeof platforms)[number]): string {
+  if (platform === "WordPress") {
+    return "Appearance, then a header and footer plugin such as WPCode, and paste the script into the footer. Do not paste it inside a post. A child theme's footer.php, just before </body>, also works.";
+  }
+  if (platform === "Shopify") {
+    return "Online Store, Themes, Edit code, layout/theme.liquid. Paste the script immediately before </body>. It then shows on every page of that theme.";
+  }
+  if (platform === "Next.js") {
+    return `In the root layout, import Script from next/script and render it inside body with strategy="afterInteractive". Copy the src and data-bot-id from the snippet above onto that Script tag.`;
+  }
+  if (platform === "React") {
+    return "Open the site's index.html (Vite or Create React App) and paste the script before </body>. Do not import the widget into a React component. It mounts itself and stays clear of the page styles.";
+  }
+  return "Paste the script before </body> on each page, or once in a shared layout. The button sits at the bottom corner and opens the chat panel.";
 }

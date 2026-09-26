@@ -36,6 +36,7 @@ function KnowledgePage() {
       toast.success("Knowledge updated");
     } catch (error) {
       toast.error(errText(error));
+      await load().catch(() => undefined);
     } finally {
       setBusy(false);
     }

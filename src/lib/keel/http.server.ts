@@ -1,4 +1,4 @@
-import { publicBotConfig, recordFeedback, widgetChat } from "./chat.server";
+import { captureLead, publicBotConfig, recordFeedback, widgetChat } from "./chat.server";
 import { AppError } from "./errors";
 import { assertPublicId } from "./ids";
 
@@ -43,12 +43,13 @@ export async function publicConfig(request: Request): Promise<Response> {
   const url = new URL(request.url);
   try {
     const publicBotId = assertPublicId(url.searchParams.get("bot") ?? "");
-    const config = await publicBotConfig(publicBotId);
+    const config = await publicBotConfig(publicBotId, origin, url.host);
     if (!config) return json(request, { error: "Bot not found" }, 404, origin);
     return json(request, config, 200, origin);
   } catch (error) {
+    const status = error instanceof AppError ? error.status : 400;
     const message = error instanceof Error ? error.message : "Invalid bot";
-    return json(request, { error: message }, 400, origin);
+    return json(request, { error: message }, status, origin);
   }
 }
 
@@ -85,6 +86,36 @@ export async function publicChat(request: Request): Promise<Response> {
   } catch (error) {
     if (error instanceof AppError) return json(request, { error: error.message }, error.status, origin);
     console.error("[keel] public chat", error);
+    return json(request, { error: "Something went wrong" }, 500, origin);
+  }
+}
+
+export async function publicLead(request: Request): Promise<Response> {
+  const origin = request.headers.get("origin");
+  try {
+    const text = await request.text();
+    if (text.length > 4000) return json(request, { error: "Request is too large" }, 413, origin);
+    const body = JSON.parse(text) as {
+      publicBotId?: string;
+      email?: string;
+      note?: string;
+      conversationId?: string | null;
+    };
+    const publicBotId = assertPublicId(body.publicBotId ?? "");
+    const saved = await captureLead({
+      publicBotId,
+      email: body.email ?? "",
+      note: body.note ?? "",
+      conversationId: body.conversationId ?? null,
+      origin,
+      appHost: new URL(request.url).host,
+      ip: clientIp(request),
+    });
+    return json(request, { id: saved.id }, 201, origin);
+  } catch (error) {
+    if (error instanceof SyntaxError) return json(request, { error: "Invalid JSON" }, 400, origin);
+    if (error instanceof AppError) return json(request, { error: error.message }, error.status, origin);
+    console.error("[keel] public lead", error);
     return json(request, { error: "Something went wrong" }, 500, origin);
   }
 }

@@ -59,7 +59,12 @@ export async function crawlSite(startRaw: string, depth: number, maxPages: numbe
   pages: { url: string; title: string; text: string }[];
   notes: string[];
 }> {
-  const root = assertPublicUrl(startRaw);
+  let root: URL;
+  try {
+    root = assertPublicUrl(startRaw);
+  } catch (error) {
+    throw new AppError(error instanceof Error ? error.message : "That URL is not allowed");
+  }
   const origin = root.origin;
   const max = Math.min(12, Math.max(1, maxPages));
   const maxDepth = Math.min(2, Math.max(0, depth));

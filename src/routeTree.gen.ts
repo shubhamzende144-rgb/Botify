@@ -22,12 +22,14 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiPublicChatRouteImport } from './routes/api/public/chat'
 import { Route as ApiPublicConfigRouteImport } from './routes/api/public/config'
 import { Route as ApiPublicFeedbackRouteImport } from './routes/api/public/feedback'
+import { Route as ApiPublicLeadRouteImport } from './routes/api/public/lead'
 import { Route as ApiV1HealthRouteImport } from './routes/api/v1/health'
 import { Route as AppBotsIndexRouteImport } from './routes/app/bots/index'
 import { Route as AppBotsBotIdRouteRouteImport } from './routes/app/bots/$botId/route'
 import { Route as AppBotsNewRouteImport } from './routes/app/bots/new'
 import { Route as AppBotsBotIdIndexRouteImport } from './routes/app/bots/$botId/index'
 import { Route as AppBotsBotIdAnalyticsRouteImport } from './routes/app/bots/$botId/analytics'
+import { Route as AppBotsBotIdAppearanceRouteImport } from './routes/app/bots/$botId/appearance'
 import { Route as AppBotsBotIdConversationsRouteImport } from './routes/app/bots/$botId/conversations'
 import { Route as AppBotsBotIdIntegrationsRouteImport } from './routes/app/bots/$botId/integrations'
 import { Route as AppBotsBotIdKnowledgeRouteImport } from './routes/app/bots/$botId/knowledge'
@@ -99,6 +101,11 @@ const ApiPublicFeedbackRoute = ApiPublicFeedbackRouteImport.update({
   path: '/api/public/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLeadRoute = ApiPublicLeadRouteImport.update({
+  id: '/api/public/lead',
+  path: '/api/public/lead',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1HealthRoute = ApiV1HealthRouteImport.update({
   id: '/api/v1/health',
   path: '/api/v1/health',
@@ -127,6 +134,11 @@ const AppBotsBotIdIndexRoute = AppBotsBotIdIndexRouteImport.update({
 const AppBotsBotIdAnalyticsRoute = AppBotsBotIdAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => AppBotsBotIdRouteRoute,
+} as any)
+const AppBotsBotIdAppearanceRoute = AppBotsBotIdAppearanceRouteImport.update({
+  id: '/appearance',
+  path: '/appearance',
   getParentRoute: () => AppBotsBotIdRouteRoute,
 } as any)
 const AppBotsBotIdConversationsRoute =
@@ -173,10 +185,12 @@ export interface FileRoutesByFullPath {
   '/api/public/chat': typeof ApiPublicChatRoute
   '/api/public/config': typeof ApiPublicConfigRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
+  '/api/public/lead': typeof ApiPublicLeadRoute
   '/api/v1/health': typeof ApiV1HealthRoute
   '/app/bots/new': typeof AppBotsNewRoute
   '/app/bots/': typeof AppBotsIndexRoute
   '/app/bots/$botId/analytics': typeof AppBotsBotIdAnalyticsRoute
+  '/app/bots/$botId/appearance': typeof AppBotsBotIdAppearanceRoute
   '/app/bots/$botId/conversations': typeof AppBotsBotIdConversationsRouteWithChildren
   '/app/bots/$botId/integrations': typeof AppBotsBotIdIntegrationsRoute
   '/app/bots/$botId/knowledge': typeof AppBotsBotIdKnowledgeRoute
@@ -197,10 +211,12 @@ export interface FileRoutesByTo {
   '/api/public/chat': typeof ApiPublicChatRoute
   '/api/public/config': typeof ApiPublicConfigRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
+  '/api/public/lead': typeof ApiPublicLeadRoute
   '/api/v1/health': typeof ApiV1HealthRoute
   '/app/bots/new': typeof AppBotsNewRoute
   '/app/bots': typeof AppBotsIndexRoute
   '/app/bots/$botId/analytics': typeof AppBotsBotIdAnalyticsRoute
+  '/app/bots/$botId/appearance': typeof AppBotsBotIdAppearanceRoute
   '/app/bots/$botId/conversations': typeof AppBotsBotIdConversationsRouteWithChildren
   '/app/bots/$botId/integrations': typeof AppBotsBotIdIntegrationsRoute
   '/app/bots/$botId/knowledge': typeof AppBotsBotIdKnowledgeRoute
@@ -224,10 +240,12 @@ export interface FileRoutesById {
   '/api/public/chat': typeof ApiPublicChatRoute
   '/api/public/config': typeof ApiPublicConfigRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
+  '/api/public/lead': typeof ApiPublicLeadRoute
   '/api/v1/health': typeof ApiV1HealthRoute
   '/app/bots/new': typeof AppBotsNewRoute
   '/app/bots/': typeof AppBotsIndexRoute
   '/app/bots/$botId/analytics': typeof AppBotsBotIdAnalyticsRoute
+  '/app/bots/$botId/appearance': typeof AppBotsBotIdAppearanceRoute
   '/app/bots/$botId/conversations': typeof AppBotsBotIdConversationsRouteWithChildren
   '/app/bots/$botId/integrations': typeof AppBotsBotIdIntegrationsRoute
   '/app/bots/$botId/knowledge': typeof AppBotsBotIdKnowledgeRoute
@@ -252,10 +270,12 @@ export interface FileRouteTypes {
     | '/api/public/chat'
     | '/api/public/config'
     | '/api/public/feedback'
+    | '/api/public/lead'
     | '/api/v1/health'
     | '/app/bots/new'
     | '/app/bots/'
     | '/app/bots/$botId/analytics'
+    | '/app/bots/$botId/appearance'
     | '/app/bots/$botId/conversations'
     | '/app/bots/$botId/integrations'
     | '/app/bots/$botId/knowledge'
@@ -276,10 +296,12 @@ export interface FileRouteTypes {
     | '/api/public/chat'
     | '/api/public/config'
     | '/api/public/feedback'
+    | '/api/public/lead'
     | '/api/v1/health'
     | '/app/bots/new'
     | '/app/bots'
     | '/app/bots/$botId/analytics'
+    | '/app/bots/$botId/appearance'
     | '/app/bots/$botId/conversations'
     | '/app/bots/$botId/integrations'
     | '/app/bots/$botId/knowledge'
@@ -302,10 +324,12 @@ export interface FileRouteTypes {
     | '/api/public/chat'
     | '/api/public/config'
     | '/api/public/feedback'
+    | '/api/public/lead'
     | '/api/v1/health'
     | '/app/bots/new'
     | '/app/bots/'
     | '/app/bots/$botId/analytics'
+    | '/app/bots/$botId/appearance'
     | '/app/bots/$botId/conversations'
     | '/app/bots/$botId/integrations'
     | '/app/bots/$botId/knowledge'
@@ -325,6 +349,7 @@ export interface RootRouteChildren {
   ApiPublicChatRoute: typeof ApiPublicChatRoute
   ApiPublicConfigRoute: typeof ApiPublicConfigRoute
   ApiPublicFeedbackRoute: typeof ApiPublicFeedbackRoute
+  ApiPublicLeadRoute: typeof ApiPublicLeadRoute
   ApiV1HealthRoute: typeof ApiV1HealthRoute
 }
 
@@ -421,6 +446,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/lead': {
+      id: '/api/public/lead'
+      path: '/api/public/lead'
+      fullPath: '/api/public/lead'
+      preLoaderRoute: typeof ApiPublicLeadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/health': {
       id: '/api/v1/health'
       path: '/api/v1/health'
@@ -461,6 +493,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/app/bots/$botId/analytics'
       preLoaderRoute: typeof AppBotsBotIdAnalyticsRouteImport
+      parentRoute: typeof AppBotsBotIdRouteRoute
+    }
+    '/app/bots/$botId/appearance': {
+      id: '/app/bots/$botId/appearance'
+      path: '/appearance'
+      fullPath: '/app/bots/$botId/appearance'
+      preLoaderRoute: typeof AppBotsBotIdAppearanceRouteImport
       parentRoute: typeof AppBotsBotIdRouteRoute
     }
     '/app/bots/$botId/conversations': {
@@ -518,6 +557,7 @@ const AppBotsBotIdConversationsRouteWithChildren =
 
 interface AppBotsBotIdRouteRouteChildren {
   AppBotsBotIdAnalyticsRoute: typeof AppBotsBotIdAnalyticsRoute
+  AppBotsBotIdAppearanceRoute: typeof AppBotsBotIdAppearanceRoute
   AppBotsBotIdConversationsRoute: typeof AppBotsBotIdConversationsRouteWithChildren
   AppBotsBotIdIntegrationsRoute: typeof AppBotsBotIdIntegrationsRoute
   AppBotsBotIdKnowledgeRoute: typeof AppBotsBotIdKnowledgeRoute
@@ -527,6 +567,7 @@ interface AppBotsBotIdRouteRouteChildren {
 
 const AppBotsBotIdRouteRouteChildren: AppBotsBotIdRouteRouteChildren = {
   AppBotsBotIdAnalyticsRoute: AppBotsBotIdAnalyticsRoute,
+  AppBotsBotIdAppearanceRoute: AppBotsBotIdAppearanceRoute,
   AppBotsBotIdConversationsRoute: AppBotsBotIdConversationsRouteWithChildren,
   AppBotsBotIdIntegrationsRoute: AppBotsBotIdIntegrationsRoute,
   AppBotsBotIdKnowledgeRoute: AppBotsBotIdKnowledgeRoute,
@@ -570,6 +611,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicChatRoute: ApiPublicChatRoute,
   ApiPublicConfigRoute: ApiPublicConfigRoute,
   ApiPublicFeedbackRoute: ApiPublicFeedbackRoute,
+  ApiPublicLeadRoute: ApiPublicLeadRoute,
   ApiV1HealthRoute: ApiV1HealthRoute,
 }
 export const routeTree = rootRouteImport

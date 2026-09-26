@@ -22,8 +22,9 @@ function AdminPage() {
   }
 
   useEffect(() => {
+    if (workspace.platformRole !== "super_admin") return;
     load();
-  }, []);
+  }, [workspace.platformRole]);
 
   if (workspace.platformRole !== "super_admin") {
     return <p className="text-sm text-muted-foreground">Platform admin access is limited to the first account.</p>;
@@ -40,13 +41,35 @@ function AdminPage() {
           retrieval {data.health.retrieval}
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Users" value={data.counts.users} />
         <Stat label="Workspaces" value={data.counts.organizations} />
         <Stat label="Bots" value={data.counts.bots} />
+        <Stat label="Chats, 30 days" value={data.usage.chats30d} />
+        <Stat label="Token estimate, 30 days" value={data.usage.tokens30d} />
+        <Stat label="Leads" value={data.usage.leads} />
         <Stat label="Chunks" value={data.counts.chunks} />
-        <Stat label="Characters" value={data.counts.characters} />
       </div>
+      <section className="space-y-2">
+        <h2 className="font-medium">AI usage</h2>
+        <p className="text-sm text-muted-foreground">
+          Chat events and token estimates come from stored messages. Retrieval is {data.health.retrieval}. Grok is{" "}
+          {data.health.aiConfigured ? "configured" : "not configured"}.
+        </p>
+        <ul className="flex gap-1 overflow-x-auto">
+          {data.usage.series.map((point) => (
+            <li key={point.day} className="text-center" title={`${point.day}: ${point.chats}`}>
+              <div className="mx-auto flex h-16 w-full max-w-8 items-end rounded-sm bg-muted">
+                <div
+                  className="w-full rounded-sm bg-foreground"
+                  style={{ height: `${Math.max(4, Math.min(100, point.chats * 12))}%` }}
+                />
+              </div>
+              <p className="mt-1 text-[10px] text-muted-foreground">{point.day.slice(8)}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section className="space-y-2">
         <h2 className="font-medium">Ingestion errors</h2>
         {data.errors.length === 0 ? <p className="text-sm text-muted-foreground">No failed sources.</p> : null}
@@ -61,7 +84,7 @@ function AdminPage() {
         {data.organizations.map((org) => (
           <div key={org.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>
-              {org.name} · {org.bots} bots
+              {org.name} · {org.bots} bots · {org.monthlyMessageLimit.toLocaleString()} messages / month
             </span>
             <select
               className="h-9 rounded-sm border border-border bg-background px-2"

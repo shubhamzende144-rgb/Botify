@@ -24,6 +24,7 @@ function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Metric label="Widget sessions" value={data.widgetSessions} />
         <Metric label="Questions" value={data.messages} />
         <Metric label="Conversations" value={data.conversations} />
         <Metric label="Unanswered" value={data.unanswered} />
@@ -46,6 +47,7 @@ function AnalyticsPage() {
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
           Usage {data.used} of {data.limit} messages this month.
+          {data.lastWidgetOrigin ? ` Last website chat from ${data.lastWidgetOrigin}.` : ""}
         </p>
       </section>
       <section>

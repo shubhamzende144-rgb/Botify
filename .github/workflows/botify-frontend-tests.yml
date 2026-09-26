@@ -1,0 +1,15 @@
+name: botify-frontend-tests
+on: [push, pull_request]
+jobs:
+  vitest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node ai-chatbot-saas/widget/build.mjs
+      - run: npm install
+        working-directory: ai-chatbot-saas/frontend
+      - run: npm test
+        working-directory: ai-chatbot-saas/frontend

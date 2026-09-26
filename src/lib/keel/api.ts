@@ -170,6 +170,54 @@ export const destroyBot = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+export const saveWidgetLook = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) =>
+    parse(
+      z.object({
+        botId: idSchema,
+        accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        welcome: z.string().trim().max(160),
+        logoUrl: z.string().trim().max(400),
+        position: z.enum(["left", "right"]),
+        theme: z.enum(["light", "dark"]),
+        icon: z.enum(["chat", "help", "message"]),
+        width: z.number().int().min(300).max(440),
+        height: z.number().int().min(420).max(680),
+      }),
+      input,
+    ),
+  )
+  .handler(async ({ context, data }) => {
+    const { saveWidget, updateBot } = await import("./bots.server");
+    const { requireBot } = await import("./access.server");
+    return run(async () => {
+      const current = await requireBot(context.userId, data.botId, true);
+      await updateBot(context.userId, data.botId, {
+        name: current.name,
+        language: current.language,
+        greeting: current.greeting,
+        instructions: current.instructions,
+        accent: data.accent,
+        chunkSize: current.chunkSize,
+        chunkOverlap: current.chunkOverlap,
+        topK: current.topK,
+        similarityThreshold: current.similarityThreshold,
+        allowAllOrigins: current.allowAllOrigins,
+        status: current.status,
+      });
+      return saveWidget(context.userId, data.botId, {
+        welcome: data.welcome,
+        logoUrl: data.logoUrl,
+        position: data.position,
+        theme: data.theme,
+        icon: data.icon,
+        width: data.width,
+        height: data.height,
+      });
+    });
+  });
+
 export const saveDomains = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) =>
@@ -303,6 +351,14 @@ export const fetchConversation = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { getConversation } = await import("./chat.server");
     return run(() => getConversation(context.userId, data.conversationId));
+  });
+
+export const fetchLeads = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => parse(z.object({ botId: idSchema }), input))
+  .handler(async ({ context, data }) => {
+    const { listLeads } = await import("./chat.server");
+    return run(() => listLeads(context.userId, data.botId));
   });
 
 export const fetchAnalytics = createServerFn({ method: "POST" })

@@ -54,7 +54,18 @@ function DocsPage() {
           </p>
         </section>
         <section className="space-y-2">
-          <h2 className="font-display text-3xl">Install</h2>
+          <h2 className="font-display text-3xl">Install on an existing site</h2>
+          <p className="text-muted-foreground">
+            Paste the snippet from a bot's Install tab. It only contains the public bot id. The button is drawn
+            inside a shadow root, so the host site's CSS does not restyle it.
+          </p>
+          <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+            <li>HTML: paste the script before the closing body tag.</li>
+            <li>WordPress: add it in a footer or header/footer plugin, not in a post body.</li>
+            <li>Shopify: Online Store, Themes, Edit code, then layout/theme.liquid before the closing body tag.</li>
+            <li>Next.js: load it with next/script in the root layout, strategy afterInteractive.</li>
+            <li>React: paste the same script in index.html before the closing body tag.</li>
+          </ul>
           <pre className="overflow-x-auto rounded-lg border border-border bg-card p-4 font-mono text-xs">{`<script
   src="https://YOUR_DOMAIN/widget.js"
   data-bot-id="PUBLIC_BOT_ID"

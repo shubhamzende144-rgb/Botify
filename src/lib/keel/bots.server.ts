@@ -1,7 +1,8 @@
 import { audit, db, listBots, requireBot, requireOrg } from "./access.server";
 import { AppError } from "./errors";
 import { id, publicId } from "./ids";
-import type { Bot } from "./types";
+import type { Bot, WidgetLook } from "./types";
+import { sanitizeWidget } from "./widget";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -88,6 +89,28 @@ export async function removeBot(userId: string, botId: string) {
     target: bot.id,
     detail: bot.name,
   });
+}
+
+export async function saveWidget(userId: string, botId: string, input: WidgetLook): Promise<Bot> {
+  const bot = await requireBot(userId, botId, true);
+  const look = sanitizeWidget(input);
+  const database = await db();
+  await database`
+    insert into bot_widgets (bot_id, welcome, logo_url, position, theme, icon, width, height)
+    values (
+      ${bot.id}, ${look.welcome}, ${look.logoUrl}, ${look.position}, ${look.theme},
+      ${look.icon}, ${look.width}, ${look.height}
+    )
+    on conflict (bot_id) do update set
+      welcome = excluded.welcome,
+      logo_url = excluded.logo_url,
+      position = excluded.position,
+      theme = excluded.theme,
+      icon = excluded.icon,
+      width = excluded.width,
+      height = excluded.height
+  `;
+  return requireBot(userId, bot.id, false);
 }
 
 export async function setDomains(userId: string, botId: string, domains: string[]) {

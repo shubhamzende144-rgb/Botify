@@ -4,6 +4,7 @@ const tabs = [
   { slug: "", label: "Setup" },
   { slug: "/knowledge", label: "Knowledge" },
   { slug: "/playground", label: "Playground" },
+  { slug: "/appearance", label: "Appearance" },
   { slug: "/integrations", label: "Install" },
   { slug: "/analytics", label: "Analytics" },
   { slug: "/conversations", label: "Conversations" },

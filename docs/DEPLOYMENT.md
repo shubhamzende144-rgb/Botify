@@ -11,6 +11,8 @@ Server-only configuration, injected by the host, never committed:
 
 Do not prefix those with `VITE_`. The browser only needs the public origin of this app, which the widget reads from its own script URL.
 
-`npm run build` compiles the app and applies SQL migrations when `DATABASE_URL` is set. Preview without that variable uses embedded Postgres and the same migration files.
+`npm run build` compiles the app, copies the embedded Postgres runtime next to the server bundle, and applies SQL migrations when `DATABASE_URL` is set. A host without `DATABASE_URL` uses that embedded database. Production should set `DATABASE_URL`.
 
-Widget file: `public/widget.js`, served at `/widget.js`.
+Health: `GET /health` returns database status and whether answer generation is configured.
+
+Widget file: `public/widget.js`, served at `/widget.js`. Paste the Install snippet on the customer site. Lock allowed websites before going live.

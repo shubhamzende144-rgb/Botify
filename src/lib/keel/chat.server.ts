@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
-import { audit, db, flagOn, messagesThisMonth, requireBot, settingNumber } from "./access.server";
+import { getRequest } from "@tanstack/react-start/server";
+import { audit, db, flagOn, messagesThisMonth, requireBot, settingNumber, widgetLook } from "./access.server";
 import { AppError } from "./errors";
 import { id } from "./ids";
 import { generateAnswer } from "./llm.server";
-import { buildMessages, estimateTokens, looksUnanswered, sanitizeUserText } from "./prompt";
+import { buildMessages, estimateTokens, looksUnanswered, sanitizeUserText, toPlainAnswer } from "./prompt";
 import { takeToken } from "./rate.server";
 import { retrieve, type Retrievable } from "./retrieve";
-import type { Bot, ChatTurn, Citation, ConversationMessage, ConversationSummary } from "./types";
+import type { Bot, ChatTurn, Citation, ConversationMessage, ConversationSummary, Lead } from "./types";
+import { hostAllowed } from "./widget";
 
 function snippet(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -57,34 +59,55 @@ async function loadBotByPublicId(publicBotId: string): Promise<Bot | null> {
     topK: Number(row.top_k),
     similarityThreshold: Number(row.similarity_threshold),
     allowAllOrigins: Boolean(row.allow_all_origins),
+    widget: await widgetLook(database, row.id),
     domains: domains.map((d) => d.domain),
     role: "member",
     createdAt: row.created_at,
   };
 }
 
-export async function publicBotConfig(publicBotId: string) {
+export async function publicBotConfig(publicBotId: string, origin: string | null, appHost: string) {
   const bot = await loadBotByPublicId(publicBotId);
   if (!bot) return null;
+  if (!originAllowed(bot, origin, appHost)) {
+    throw new AppError("This site is not allowed to use the bot", 403);
+  }
   return {
     name: bot.name,
     greeting: bot.greeting,
     accent: bot.accent,
     status: bot.status,
+    welcome: bot.widget.welcome,
+    logoUrl: bot.widget.logoUrl,
+    position: bot.widget.position,
+    theme: bot.widget.theme,
+    icon: bot.widget.icon,
+    width: bot.widget.width,
+    height: bot.widget.height,
   };
 }
 
 export function originAllowed(bot: Bot, origin: string | null, appHost: string): boolean {
-  if (!origin) return true;
+  if (!origin || origin === "null") {
+    return hostAllowed({
+      allowAll: bot.allowAllOrigins,
+      domains: bot.domains,
+      originHost: null,
+      appHost,
+    });
+  }
   let host = "";
   try {
     host = new URL(origin).host.toLowerCase();
   } catch {
     return false;
   }
-  if (host === appHost.toLowerCase()) return true;
-  if (bot.allowAllOrigins) return true;
-  return bot.domains.some((domain) => domain.toLowerCase() === host);
+  return hostAllowed({
+    allowAll: bot.allowAllOrigins,
+    domains: bot.domains,
+    originHost: host,
+    appHost,
+  });
 }
 
 export async function answerQuestion(input: {
@@ -158,7 +181,7 @@ export async function answerQuestion(input: {
     });
     const generated = await generateAnswer(prompt.system, prompt.user);
     if (generated.ok) {
-      answer = generated.text;
+      answer = toPlainAnswer(generated.text);
       unanswered = looksUnanswered(answer);
     } else if (generated.missingKey) {
       answer = `I found relevant passages, but answer generation is unavailable in this environment.\n\n${hits
@@ -293,6 +316,83 @@ export async function widgetChat(input: {
   });
 }
 
+const EMAIL = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
+
+export async function captureLead(input: {
+  publicBotId: string;
+  email: string;
+  note: string;
+  conversationId: string | null;
+  origin: string | null;
+  appHost: string;
+  ip: string;
+}): Promise<{ id: string }> {
+  const bot = await loadBotByPublicId(input.publicBotId);
+  if (!bot) throw new AppError("Bot not found", 404);
+  if (!originAllowed(bot, input.origin, input.appHost)) {
+    throw new AppError("This site is not allowed to use the bot", 403);
+  }
+  if (bot.status !== "active") throw new AppError("This bot is paused", 403);
+  const database = await db();
+  if (!(await flagOn(database, "public_widget"))) {
+    throw new AppError("The widget is temporarily disabled", 503);
+  }
+  const ipKey = createHash("sha256").update(input.ip).digest("hex").slice(0, 16);
+  const limit = await settingNumber(database, "chat_rate_per_minute", 20);
+  if (!takeToken(`lead:${bot.publicId}:${ipKey}`, Math.max(3, Math.floor(limit / 4)), 60_000)) {
+    throw new AppError("Too many attempts. Wait a moment and try again.", 429);
+  }
+  const email = input.email.trim().toLowerCase().slice(0, 160);
+  if (!EMAIL.test(email)) throw new AppError("Enter a valid email");
+  const note = sanitizeUserText(input.note || "", 500);
+  let conversationId: string | null = null;
+  if (input.conversationId && /^[a-z][a-z0-9_]{4,80}$/.test(input.conversationId)) {
+    const owned = await database<{ id: string }>`
+      select id from conversations
+      where id = ${input.conversationId}
+        and bot_id = ${bot.id}
+        and organization_id = ${bot.organizationId}
+    `;
+    conversationId = owned[0]?.id ?? null;
+  }
+  const leadId = id("led");
+  await database`
+    insert into leads (id, organization_id, bot_id, conversation_id, email, note)
+    values (${leadId}, ${bot.organizationId}, ${bot.id}, ${conversationId}, ${email}, ${note})
+  `;
+  await audit(database, {
+    organizationId: bot.organizationId,
+    action: "lead.create",
+    target: bot.id,
+  });
+  return { id: leadId };
+}
+
+export async function listLeads(userId: string, botId: string): Promise<Lead[]> {
+  await requireBot(userId, botId, false);
+  const database = await db();
+  const rows = await database<{
+    id: string;
+    email: string;
+    note: string;
+    conversation_id: string | null;
+    created_at: string;
+  }>`
+    select id, email, note, conversation_id, created_at::text as created_at
+    from leads
+    where bot_id = ${botId}
+    order by created_at desc
+    limit 100
+  `;
+  return rows.map((row) => ({
+    id: row.id,
+    email: row.email,
+    note: row.note,
+    conversationId: row.conversation_id,
+    createdAt: row.created_at,
+  }));
+}
+
 export async function recordFeedback(input: {
   publicBotId?: string;
   botId?: string;
@@ -335,15 +435,24 @@ export async function listConversations(userId: string, botId: string): Promise<
     visitor_id: string;
     channel: string;
     updated_at: string;
+    origin: string | null;
     preview: string | null;
+    reply_state: string | null;
   }>`
-    select c.id, c.visitor_id, c.channel, c.updated_at::text as updated_at,
+    select c.id, c.visitor_id, c.channel, c.origin, c.updated_at::text as updated_at,
       (
         select content from messages m
         where m.conversation_id = c.id
         order by m.created_at desc
         limit 1
-      ) as preview
+      ) as preview,
+      (
+        select case when m.unanswered then 'unanswered' else 'answered' end
+        from messages m
+        where m.conversation_id = c.id and m.role = 'assistant'
+        order by m.created_at desc
+        limit 1
+      ) as reply_state
     from conversations c
     where c.bot_id = ${botId}
     order by c.updated_at desc
@@ -353,6 +462,8 @@ export async function listConversations(userId: string, botId: string): Promise<
     id: row.id,
     visitorId: row.visitor_id,
     channel: row.channel,
+    origin: row.origin,
+    status: row.reply_state === "unanswered" || row.reply_state === "answered" ? row.reply_state : "open",
     updatedAt: row.updated_at,
     preview: snippet(row.preview ?? ""),
   }));
@@ -362,11 +473,12 @@ export async function getConversation(userId: string, conversationId: string): P
   id: string;
   botId: string;
   channel: string;
+  origin: string | null;
   messages: ConversationMessage[];
 }> {
   const database = await db();
-  const conv = await database<{ id: string; bot_id: string; channel: string }>`
-    select id, bot_id, channel from conversations where id = ${conversationId}
+  const conv = await database<{ id: string; bot_id: string; channel: string; origin: string | null }>`
+    select id, bot_id, channel, origin from conversations where id = ${conversationId}
   `;
   const row = conv[0];
   if (!row) throw new AppError("Conversation not found", 404);
@@ -388,6 +500,7 @@ export async function getConversation(userId: string, conversationId: string): P
     id: row.id,
     botId: row.bot_id,
     channel: row.channel,
+    origin: row.origin,
     messages: messages.map((message) => ({
       id: message.id,
       role: message.role === "assistant" ? "assistant" : "user",
@@ -397,6 +510,25 @@ export async function getConversation(userId: string, conversationId: string): P
       createdAt: message.created_at,
     })),
   };
+}
+
+function dashboardHost(): string | null {
+  try {
+    const request = getRequest();
+    return request ? new URL(request.url).host.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+function isExternalOrigin(origin: string | null, appHost: string | null): boolean {
+  if (!origin) return false;
+  if (!appHost) return true;
+  try {
+    return new URL(origin).host.toLowerCase() !== appHost;
+  } catch {
+    return false;
+  }
 }
 
 function parseCitations(raw: string): Citation[] {
@@ -451,6 +583,13 @@ export async function botAnalytics(userId: string, botId: string) {
     order by created_at desc
     limit 8
   `;
+  const widgetRows = await database<{ origin: string | null }>`
+    select origin from conversations
+    where bot_id = ${botId} and channel = 'widget'
+    order by updated_at desc
+  `;
+  const appHost = dashboardHost();
+  const external = widgetRows.filter((row) => isExternalOrigin(row.origin, appHost));
   const org = await database<{ monthly_message_limit: number }>`
     select monthly_message_limit from organizations where id = ${bot.organizationId}
   `;
@@ -469,6 +608,8 @@ export async function botAnalytics(userId: string, botId: string) {
     feedbackUp: Number(up[0]?.n ?? 0),
     feedbackDown: Number(down[0]?.n ?? 0),
     tokens: Number(tokens[0]?.n ?? 0),
+    widgetSessions: external.length,
+    lastWidgetOrigin: external.find((row) => row.origin)?.origin ?? null,
     series,
     samples: samples.map((row) => ({ content: snippet(row.content), createdAt: row.created_at })),
     used: await messagesThisMonth(database, bot.organizationId),

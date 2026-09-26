@@ -79,6 +79,32 @@ export async function adminHome(userId: string) {
     order by p.created_at desc
     limit 40
   `;
+  const chats = await database<{ n: number }>`
+    select count(*)::int as n from usage_logs
+    where kind = 'chat' and created_at >= now() - interval '30 days'
+  `;
+  const tokens = await database<{ n: number }>`
+    select coalesce(sum(token_estimate), 0)::int as n from messages
+    where created_at >= now() - interval '30 days'
+  `;
+  const leadCount = await database<{ n: number }>`
+    select count(*)::int as n from leads
+  `;
+  const seriesRows = await database<{ day: string; n: number }>`
+    select to_char(created_at, 'YYYY-MM-DD') as day, count(*)::int as n
+    from usage_logs
+    where kind = 'chat' and created_at >= now() - interval '13 days'
+    group by 1
+    order by 1
+  `;
+  const byDay = new Map(seriesRows.map((row) => [row.day, Number(row.n)]));
+  const series: { day: string; chats: number }[] = [];
+  for (let i = 13; i >= 0; i -= 1) {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() - i);
+    const day = date.toISOString().slice(0, 10);
+    series.push({ day, chats: byDay.get(day) ?? 0 });
+  }
   return {
     health: {
       ok: true,
@@ -119,6 +145,12 @@ export async function adminHome(userId: string) {
       platformRole: person.platform_role,
       email: person.email,
     })),
+    usage: {
+      chats30d: Number(chats[0]?.n ?? 0),
+      tokens30d: Number(tokens[0]?.n ?? 0),
+      leads: Number(leadCount[0]?.n ?? 0),
+      series,
+    },
   };
 }
 

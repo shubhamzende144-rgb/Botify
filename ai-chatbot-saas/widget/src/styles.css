@@ -1,0 +1,38 @@
+.botify-button {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483000;
+  border: 0;
+  border-radius: 999px;
+  width: 56px;
+  height: 56px;
+  color: white;
+  font-size: 22px;
+}
+.botify-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 88px;
+  z-index: 2147483000;
+  width: min(380px, calc(100vw - 24px));
+  height: min(520px, calc(100vh - 120px));
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #1c1915;
+  border-radius: 20px;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  font-family: "Segoe UI", sans-serif;
+}
+.botify-log { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.botify-msg { max-width: 90%; padding: 8px 10px; border-radius: 14px; font-size: 14px; }
+.botify-user { align-self: flex-end; background: #1c1915; color: #f3efe6; }
+.botify-bot { align-self: flex-start; background: #f3efe6; }
+.botify-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #eadfce; }
+.botify-form input { flex: 1; border: 1px solid #ddd; border-radius: 999px; padding: 8px 12px; }
+.botify-form button { border: 0; border-radius: 999px; color: white; padding: 8px 12px; }
+@media (max-width: 640px) {
+  .botify-panel { right: 12px; left: 12px; width: auto; }
+}

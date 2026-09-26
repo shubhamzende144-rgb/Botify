@@ -9,4 +9,5 @@ dist/
 !.env.example
 *.log
 .DS_Store
-.node_modules.lock
+!ai-chatbot-saas/widget/dist/
+!ai-chatbot-saas/widget/dist/**

@@ -30,8 +30,7 @@ export async function extractUpload(filename: string, mime: string, base64: stri
     lower.endsWith(".txt") ||
     lower.endsWith(".md") ||
     lower.endsWith(".csv") ||
-    mime.startsWith("text/") ||
-    mime.includes("json")
+    lower.endsWith(".json")
   ) {
     return buf.toString("utf8");
   }
