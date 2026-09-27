@@ -39,7 +39,7 @@ async function loadBotByPublicId(publicBotId: string): Promise<Bot | null> {
     select id, organization_id, public_id, name, language, greeting, instructions, status,
            accent, chunk_size, chunk_overlap, top_k, similarity_threshold, allow_all_origins,
            created_at::text as created_at
-    from bots where public_id = ${publicBotId}
+    from bots where public_id = ${publicBotId} or id = ${publicBotId}
   `;
   const row = rows[0];
   if (!row) return null;

@@ -88,6 +88,14 @@ export async function linkOrCreateShopifyStore(params: {
     `;
   }
 
+  // Register shop domain in allowed bot_domains
+  const { id: makeId } = await import("@/lib/keel/ids");
+  await database`
+    insert into bot_domains (id, bot_id, domain)
+    values (${makeId("dom")}, ${bot.id}, ${shop})
+    on conflict (bot_id, domain) do nothing
+  `;
+
   // Trigger background catalog sync
   syncIntegration(params.userId, integrationId, []).catch((err) => {
     console.error(`[shopify] Initial catalog sync for ${shop} failed:`, err);
