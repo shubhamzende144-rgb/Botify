@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { assistantText, generateAnswer, llamaEndpoint, llmProvider } from "./llm.server.ts";
 
-const ENV = ["LLM_PROVIDER", "LLAMA_API_KEY", "LLAMA_API_BASE", "LLM_MODEL", "XAI_API_KEY", "GROK_MODEL"] as const;
+const ENV = ["LLM_PROVIDER", "LLAMA_API_KEY", "LLAMA_API_BASE", "LLM_MODEL", "XAI_API_KEY", "GROK_MODEL", "OPENAI_COMPATIBLE_API_KEY", "OPENAI_COMPATIBLE_API_BASE", "OPENAI_COMPATIBLE_MODEL"] as const;
 
 function snapshot() {
   return Object.fromEntries(ENV.map((key) => [key, process.env[key]]));
@@ -35,6 +35,8 @@ test("llama is selected only by LLM_PROVIDER=llama", () => {
     assert.equal(llmProvider(), "llama");
     process.env.LLM_PROVIDER = "grok";
     assert.equal(llmProvider(), "grok");
+    process.env.LLM_PROVIDER = "openai";
+    assert.equal(llmProvider(), "openai");
   } finally {
     restore(saved);
   }

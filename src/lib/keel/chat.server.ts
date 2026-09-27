@@ -3,6 +3,8 @@ import { getRequest } from "@tanstack/react-start/server";
 import { audit, db, flagOn, messagesThisMonth, requireBot, settingNumber, widgetLook } from "./access.server";
 import { AppError } from "./errors";
 import { id } from "./ids";
+import { classifyIntent, directIntentReply, unrelatedFallback } from "./intent";
+import { searchCatalog } from "./catalog.server";
 import { generateAnswer } from "./llm.server";
 import { buildMessages, estimateTokens, looksUnanswered, sanitizeUserText, toPlainAnswer } from "./prompt";
 import { takeToken } from "./rate.server";
@@ -140,7 +142,11 @@ export async function answerQuestion(input: {
   const used = await messagesThisMonth(database, input.bot.organizationId);
   if (used >= monthly) throw new AppError("This workspace has reached its monthly message limit", 429);
 
-  const rows = await database<{
+  const intent = classifyIntent(question);
+  const directReply = directIntentReply(intent, input.bot.name);
+  const products = intent === "product" ? await searchCatalog(input.bot.organizationId, input.bot.id, question) : [];
+
+  const rows = directReply ? [] : await database<{
     id: string;
     content: string;
     title: string;
@@ -161,7 +167,7 @@ export async function answerQuestion(input: {
     documentId: row.document_id,
     sourceId: row.source_id,
   }));
-  const hits = await retrieveForBot({
+  const hits = directReply ? [] : await retrieveForBot({
     question,
     chunks: corpus,
     organizationId: input.bot.organizationId,
@@ -171,8 +177,16 @@ export async function answerQuestion(input: {
   });
   let answer: string;
   let unanswered: boolean;
-  if (!hits.length) {
-    answer = "I could not find the answer in the knowledge base.";
+  if (directReply) {
+    answer = directReply;
+    unanswered = false;
+  } else if (products.length) {
+    answer = `I found ${products.length} product${products.length === 1 ? "" : "s"} that may match.`;
+    unanswered = false;
+  } else if (!hits.length) {
+    answer = intent === "product"
+      ? "I could not find a matching product in this catalog. Try sharing a category, budget, size, or color."
+      : unrelatedFallback;
     unanswered = true;
   } else {
     const prompt = buildMessages({
@@ -191,10 +205,8 @@ export async function answerQuestion(input: {
       answer = toPlainAnswer(generated.text);
       unanswered = looksUnanswered(answer);
     } else if (generated.missingKey) {
-      answer = `I found relevant passages, but answer generation is unavailable in this environment.\n\n${hits
-        .map((hit) => snippet(hit.content))
-        .join("\n\n")}`;
-      unanswered = false;
+      answer = "Answer generation is not available right now. Please try again later.";
+      unanswered = true;
     } else {
       answer = "I could not generate an answer just now. Please try again.";
       unanswered = true;
@@ -273,6 +285,7 @@ export async function answerQuestion(input: {
     conversationId,
     messageId,
     unanswered,
+    ...(products.length ? { products } : {}),
   };
 }
 

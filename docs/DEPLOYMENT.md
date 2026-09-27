@@ -7,6 +7,7 @@ Server-only configuration, injected by the host, never committed:
 - `DATABASE_URL`
 - `XAI_API_KEY` for Grok answers (the default)
 - `LLM_PROVIDER=llama`, `LLAMA_API_KEY`, `LLAMA_API_BASE`, and `LLM_MODEL` only when answers should come from the Llama API instead of Grok
+- `LLM_PROVIDER=openai`, `OPENAI_COMPATIBLE_API_BASE`, `OPENAI_COMPATIBLE_API_KEY`, and `OPENAI_COMPATIBLE_MODEL` for an explicitly selected OpenAI-compatible `/chat/completions` provider
 - `ENCRYPTION_KEY` optional 32-byte base64 key for connector secrets
 - `VECTOR_STORE` optional. Leave unset for BM25. Set `chroma` with `CHROMA_HOST` or `CHROMA_PERSIST_DIRECTORY` to use the optional vector index. Embeddings stay hashing unless `EMBEDDING_PROVIDER=http`.
 - Auth client settings provided by the platform

@@ -156,7 +156,7 @@
     return luminance > 0.62 ? "#161616" : "#ffffff";
   }
 
-  function add(role, text, citations, messageId) {
+  function add(role, text, citations, messageId, products) {
     const wrap = document.createElement("div");
     const msg = document.createElement("p");
     msg.className = `msg ${role}`;
@@ -178,6 +178,21 @@
         src.append(line);
       });
       wrap.append(src);
+    }
+    if (products && products.length) {
+      const cards = document.createElement("div");
+      cards.className = "src";
+      products.forEach((product) => {
+        const card = document.createElement("div");
+        card.style.cssText = "margin-top:8px;padding:10px;border:1px solid var(--line,#ddd);border-radius:10px";
+        if (product.imageUrl && /^https?:\/\//.test(product.imageUrl)) { const image = document.createElement("img"); image.src = product.imageUrl; image.alt = product.name || "Product"; image.loading = "lazy"; image.referrerPolicy = "no-referrer"; image.style.cssText = "display:block;width:100%;max-height:150px;object-fit:contain;margin-bottom:8px;border-radius:6px"; card.append(image); }
+        const title = document.createElement("strong"); title.textContent = product.name || "Product"; card.append(title);
+        if (product.price) { const price = document.createElement("div"); price.textContent = `${product.price}${product.currency ? ` ${product.currency}` : ""}`; card.append(price); }
+        if (product.availability) { const status = document.createElement("div"); status.textContent = product.availability; card.append(status); }
+        if (product.productUrl && /^https?:\/\//.test(product.productUrl)) { const link = document.createElement("a"); link.href = product.productUrl; link.target = "_blank"; link.rel = "noreferrer"; link.textContent = "View product"; link.style.display = "inline-block"; link.style.marginTop = "6px"; card.append(link); }
+        cards.append(card);
+      });
+      wrap.append(cards);
     }
     if (messageId) {
       const rate = document.createElement("div");
@@ -252,7 +267,7 @@
       conversationId = body.conversationId || conversationId;
       if (conversationId) sessionStorage.setItem(`keel-conv-${botId}`, conversationId);
       typing(false);
-      add("assistant", body.answer || "I could not find the answer in the knowledge base.", body.citations || [], body.messageId);
+      add("assistant", body.answer || "I could not find the answer in the knowledge base.", body.citations || [], body.messageId, body.products || []);
       if (body.unanswered) offerLead(message);
     } catch (error) {
       typing(false);

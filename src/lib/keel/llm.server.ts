@@ -3,8 +3,11 @@ const TIMEOUT_MS = 20_000;
 
 export type GenerateResult = { ok: true; text: string } | { ok: false; missingKey: boolean };
 
-export function llmProvider(): "grok" | "llama" {
-  return (process.env.LLM_PROVIDER || "grok").trim().toLowerCase() === "llama" ? "llama" : "grok";
+export function llmProvider(): "grok" | "llama" | "openai" {
+  const provider = (process.env.LLM_PROVIDER || "grok").trim().toLowerCase();
+  if (provider === "llama") return "llama";
+  if (provider === "openai") return "openai";
+  return "grok";
 }
 
 export function llamaEndpoint(): string {
@@ -15,6 +18,13 @@ export function llamaEndpoint(): string {
 export function answerGenerationConfigured(): boolean {
   if (llmProvider() === "llama") {
     return Boolean(process.env.LLAMA_API_KEY?.trim() && process.env.LLM_MODEL?.trim());
+  }
+  if (llmProvider() === "openai") {
+    return Boolean(
+      process.env.OPENAI_COMPATIBLE_API_KEY?.trim() &&
+        process.env.OPENAI_COMPATIBLE_API_BASE?.trim() &&
+        process.env.OPENAI_COMPATIBLE_MODEL?.trim(),
+    );
   }
   return Boolean(process.env.XAI_API_KEY?.trim());
 }
@@ -39,7 +49,22 @@ export function assistantText(payload: unknown): string {
 }
 
 export async function generateAnswer(system: string, user: string): Promise<GenerateResult> {
-  return llmProvider() === "llama" ? llamaAnswer(system, user) : grokAnswer(system, user);
+  if (llmProvider() === "llama") return llamaAnswer(system, user);
+  if (llmProvider() === "openai") return openAiCompatibleAnswer(system, user);
+  return grokAnswer(system, user);
+}
+
+async function openAiCompatibleAnswer(system: string, user: string): Promise<GenerateResult> {
+  const apiKey = process.env.OPENAI_COMPATIBLE_API_KEY?.trim();
+  const base = process.env.OPENAI_COMPATIBLE_API_BASE?.trim().replace(/\/$/, "");
+  const model = process.env.OPENAI_COMPATIBLE_MODEL?.trim();
+  if (!apiKey || !base || !model) return { ok: false, missingKey: true };
+  return complete({
+    provider: "openai-compatible",
+    url: `${base}/chat/completions`,
+    apiKey,
+    body: { model, temperature: 0.2, max_tokens: 450, messages: [{ role: "system", content: system }, { role: "user", content: user }] },
+  });
 }
 
 async function grokAnswer(system: string, user: string): Promise<GenerateResult> {

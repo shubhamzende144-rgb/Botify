@@ -432,6 +432,13 @@ export const syncCatalog = createServerFn({ method: "POST" })
     return run(() => syncIntegration(context.userId, data.integrationId, data.tables));
   });
 
+export const importCatalogCsv = createServerFn({ method: "POST" }).middleware([authMiddleware])
+  .validator((input: unknown) => parse(z.object({ botId: idSchema, csv: z.string().min(2).max(1_000_000) }), input))
+  .handler(async ({ context, data }) => { const { importCatalogCsv } = await import("./catalog.server"); return run(() => importCatalogCsv(context.userId, data.botId, data.csv)); });
+export const fetchCatalog = createServerFn({ method: "POST" }).middleware([authMiddleware])
+  .validator((input: unknown) => parse(z.object({ botId: idSchema }), input))
+  .handler(async ({ context, data }) => { const { listCatalog } = await import("./catalog.server"); return run(() => listCatalog(context.userId, data.botId)); });
+
 export const findOrder = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) =>

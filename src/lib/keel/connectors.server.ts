@@ -3,6 +3,8 @@ import { decryptJson, encryptJson } from "./crypto.server";
 import { AppError } from "./errors";
 import { id } from "./ids";
 import { replaceCatalog } from "./ingest.server";
+import { replaceCatalog as replaceStructuredCatalog } from "./catalog.server";
+import type { CatalogInput } from "./catalog";
 import { assertResolvedHost } from "./net.server";
 import { blockedHostname } from "./ssrf";
 import type { IntegrationConfig, IntegrationView } from "./types";
@@ -186,6 +188,7 @@ export async function deleteIntegration(userId: string, integrationId: string) {
   if (!row) throw new AppError("Connector not found", 404);
   await requireBot(userId, row.bot_id, true);
   await database`delete from integrations where id = ${row.id}`;
+  await database`delete from catalog_products where bot_id = ${row.bot_id} and integration_id = ${row.id}`;
   await database`
     delete from data_sources
     where bot_id = ${row.bot_id} and kind = 'catalog' and config like ${`%${row.id}%`}
@@ -313,6 +316,7 @@ function groupColumns(rows: { table_schema: string; table_name: string; column_n
 export async function syncIntegration(userId: string, integrationId: string, tables?: string[]) {
   const { database, bot, row, secret, config } = await loadSecret(userId, integrationId);
   let docs: { title: string; url: string | null; content: string }[] = [];
+  let products: CatalogInput[] = [];
   if (row.provider === "postgres" || row.provider === "supabase" || row.provider === "mysql") {
     const selected = (tables?.length ? tables : (config.tables as string[] | undefined) ?? []).slice(0, 4);
     if (!selected.length) throw new AppError("Choose at least one table");
@@ -332,14 +336,18 @@ export async function syncIntegration(userId: string, integrationId: string, tab
   } else if (row.provider === "shopify") {
     const payload = await shopify(String(config.shop), secret.accessToken ?? "", "/products.json?limit=50");
     docs = productsToDocs(payload, "products");
+    products = shopifyCatalog(payload);
   } else if (row.provider === "woocommerce") {
     const payload = await woo(String(config.siteUrl), secret, "/wp-json/wc/v3/products?per_page=50");
     docs = wooProducts(payload);
+    products = wooCatalog(payload);
   } else if (row.provider === "rest") {
     const payload = await fetchJson(String(config.baseUrl), String(config.path ?? "/"), secret);
     docs = genericProducts(payload);
+    products = genericCatalog(payload);
   }
   if (!docs.length) throw new AppError("The connector returned no products or rows");
+  if (products.length) await replaceStructuredCatalog(userId, bot.id, row.id, products);
   const source = await replaceCatalog(database, {
     organizationId: bot.organizationId,
     botId: bot.id,
@@ -603,6 +611,11 @@ function productsToDocs(payload: Record<string, unknown>, key: string) {
     };
   });
 }
+
+function safeRemoteUrl(value: unknown): string | null { try { const url = new URL(String(value ?? "")); return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null; } catch { return null; } }
+function shopifyCatalog(payload: Record<string, unknown>): CatalogInput[] { return ((payload.products as Record<string,unknown>[] | undefined) ?? []).slice(0,50).map((p) => { const vs=Array.isArray(p.variants)?p.variants as Record<string,unknown>[]:[]; const first=vs[0]??{}; return { externalId:String(p.id??p.handle??p.title),name:String(p.title??"Product"),description:String(p.body_html??"").replace(/<[^>]+>/g," "),category:String(p.product_type??""),price:first.price===undefined?null:Number(first.price),currency:"",imageUrl:safeRemoteUrl((p.image as {src?:unknown}|undefined)?.src),productUrl:null,variants:vs.map(v=>String(v.title??"")).filter(Boolean),availability:vs.some(v=>Number(v.inventory_quantity??0)>0)?"in_stock":"unknown" }; }); }
+function wooCatalog(payload: unknown): CatalogInput[] { return (Array.isArray(payload)?payload:[]).slice(0,50).map((p:Record<string,unknown>) => ({ externalId:String(p.id??p.sku??p.name),name:String(p.name??"Product"),description:String(p.description??"").replace(/<[^>]+>/g," "),category:Array.isArray(p.categories)?String((p.categories[0] as {name?:unknown}|undefined)?.name??""):"",price:p.price===undefined?null:Number(p.price),currency:String(p.currency??""),imageUrl:safeRemoteUrl((Array.isArray(p.images)?p.images[0] as {src?:unknown}:undefined)?.src),productUrl:safeRemoteUrl(p.permalink),variants:[],availability:String(p.stock_status??"unknown") })); }
+function genericCatalog(payload: unknown): CatalogInput[] { const list=Array.isArray(payload)?payload:Array.isArray((payload as {products?:unknown[]})?.products)?(payload as {products:unknown[]}).products:Array.isArray((payload as {data?:unknown[]})?.data)?(payload as {data:unknown[]}).data:[]; return list.slice(0,50).flatMap((item,index)=>{if(!item||typeof item!=="object")return [];const p=item as Record<string,unknown>;const n=String(p.name??p.title??"");if(!n)return [];return [{externalId:String(p.id??p.sku??index),name:n,description:String(p.description??""),category:String(p.category??""),price:p.price===undefined?null:Number(p.price),currency:String(p.currency??""),imageUrl:safeRemoteUrl(p.image_url??p.image),productUrl:safeRemoteUrl(p.product_url??p.url??p.link),variants:Array.isArray(p.variants)?p.variants.map(String):[],availability:String(p.availability??p.stock_status??"unknown")}];}); }
 
 function wooProducts(payload: unknown) {
   const products = Array.isArray(payload) ? (payload as Record<string, unknown>[]) : [];

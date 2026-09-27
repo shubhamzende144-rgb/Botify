@@ -11,6 +11,14 @@ export function googleSocialEnabled(input: { clientId?: string; clientSecret?: s
   return Boolean(input.clientId?.trim() && input.clientSecret?.trim());
 }
 
+/**
+ * Browser-safe Google sign-in capability. This deliberately returns only an
+ * availability flag; OAuth client credentials must remain server-only.
+ */
+export function googleLoginConfig(input: { clientId?: string; clientSecret?: string }): { enabled: boolean } {
+  return { enabled: googleSocialEnabled(input) };
+}
+
 /** Broker providers that may still be offered. Google is never one of them. */
 export function brokerLoginProviderIds(ids: readonly string[]): string[] {
   return ids.filter((id) => id !== "grok-google");

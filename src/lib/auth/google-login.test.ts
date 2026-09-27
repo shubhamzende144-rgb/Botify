@@ -5,6 +5,7 @@ import {
   GOOGLE_CALLBACK_URL,
   GOOGLE_PROVIDER_ID,
   brokerLoginProviderIds,
+  googleLoginConfig,
   googleSocialEnabled,
 } from "./google-login.ts";
 
@@ -18,6 +19,12 @@ test("Google is enabled only when both credentials are set", () => {
   assert.equal(googleSocialEnabled({ clientId: "id", clientSecret: "secret" }), true);
   assert.equal(googleSocialEnabled({ clientId: "id" }), false);
   assert.equal(googleSocialEnabled({ clientId: "  ", clientSecret: "secret" }), false);
+});
+
+test("browser configuration exposes availability but never OAuth credentials", () => {
+  assert.deepEqual(googleLoginConfig({}), { enabled: false });
+  assert.deepEqual(googleLoginConfig({ clientId: "id", clientSecret: "secret" }), { enabled: true });
+  assert.deepEqual(Object.keys(googleLoginConfig({ clientId: "id", clientSecret: "secret" })), ["enabled"]);
 });
 
 test("broker login keeps X and does not send Google through grok_preview", () => {

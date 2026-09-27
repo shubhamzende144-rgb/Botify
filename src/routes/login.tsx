@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { GROK_PROVIDERS, authClient, authEnabled, signIn, signInWithGoogle } from "@/lib/auth/client";
 import { brokerLoginProviderIds } from "@/lib/auth/google-login";
@@ -16,6 +16,26 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/providers", { headers: { accept: "application/json" } })
+      .then(async (response) => {
+        if (!response.ok) return false;
+        const body = (await response.json()) as { enabled?: unknown };
+        return body.enabled === true;
+      })
+      .then((enabled) => {
+        if (active) setGoogleEnabled(enabled);
+      })
+      .catch(() => {
+        if (active) setGoogleEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (isPending) {
     return (
@@ -106,18 +126,20 @@ function LoginPage() {
           <p className="mt-6 text-sm text-muted-foreground">Sign-in is disabled.</p>
         )}
         <div className="mt-6 space-y-2">
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full"
-            onClick={() =>
-              signInWithGoogle({ callbackURL: "/app" }).catch((error: unknown) =>
-                toast.error(error instanceof Error ? error.message : "Sign-in failed"),
-              )
-            }
-          >
-            Continue with Google
-          </Button>
+          {googleEnabled ? (
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                signInWithGoogle({ callbackURL: "/app" }).catch((error: unknown) =>
+                  toast.error(error instanceof Error ? error.message : "Sign-in failed"),
+                )
+              }
+            >
+              Continue with Google
+            </Button>
+          ) : null}
           {GROK_PROVIDERS.filter((provider) => brokerLoginProviderIds([provider.providerId]).length > 0).map((provider) => (
             <Button
               key={provider.providerId}

@@ -87,6 +87,18 @@ export type ChatTurn = {
   conversationId: string;
   messageId: string;
   unanswered: boolean;
+  products?: ProductCard[];
+};
+
+export type ProductCard = {
+  id: string;
+  name: string;
+  description: string;
+  price: string | null;
+  currency: string;
+  imageUrl: string | null;
+  productUrl: string | null;
+  availability: string;
 };
 
 export type ConversationSummary = {

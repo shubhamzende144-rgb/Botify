@@ -8,6 +8,8 @@ import {
   fetchBot,
   fetchIntegrations,
   findOrder,
+  fetchCatalog,
+  importCatalogCsv,
   readSchema,
   saveDomains,
   syncCatalog,
@@ -15,7 +17,7 @@ import {
 } from "@/lib/keel/api";
 import { errText } from "@/lib/keel/format";
 import { embedSnippet } from "@/lib/keel/widget";
-import type { Analytics, Bot, IntegrationView } from "@/lib/keel/types";
+import type { Analytics, Bot, IntegrationView, ProductCard } from "@/lib/keel/types";
 import { Badge, statusTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
@@ -51,6 +53,7 @@ function InstallPage() {
   const [email, setEmail] = useState("");
   const [orderResult, setOrderResult] = useState("");
   const [platform, setPlatform] = useState<(typeof platforms)[number]>("HTML");
+  const [catalog, setCatalog] = useState<ProductCard[]>([]);
 
   const snippet = useMemo(() => {
     if (!bot || typeof window === "undefined") return "";
@@ -67,6 +70,7 @@ function InstallPage() {
     setDomains(nextBot.domains.join("\n"));
     setItems(nextItems);
     setStats(nextStats);
+    setCatalog(await fetchCatalog({ data: { botId } }));
   }
 
   useEffect(() => {
@@ -217,6 +221,12 @@ function InstallPage() {
         </Button>
       </section>
 
+      <section className="space-y-4">
+        <h2 className="font-medium">Product catalog</h2>
+        <p className="text-sm text-muted-foreground">Import a CSV with name plus optional id, description, category, price, currency, image URL, product URL, variants, and availability. Imported rows replace the prior CSV catalog for this bot.</p>
+        <Input type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => importCatalogCsv({ data: { botId, csv: String(reader.result ?? "") } }).then(async (result) => { toast.success(`${result.imported} products imported`); await load(); }).catch((error: unknown) => toast.error(errText(error))); reader.readAsText(file); }} />
+        {catalog.length ? <ul className="grid gap-2 md:grid-cols-2">{catalog.map((product) => <li key={product.id} className="rounded-lg border border-border p-3 text-sm"><p className="font-medium">{product.name}</p><p className="text-muted-foreground">{product.price ? `${product.price} ${product.currency}` : "Price unavailable"} · {product.availability}</p></li>)}</ul> : <p className="text-sm text-muted-foreground">No structured products yet.</p>}
+      </section>
       <section className="space-y-4">
         <h2 className="font-medium">Connectors</h2>
         <p className="text-sm text-muted-foreground">

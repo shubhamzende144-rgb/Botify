@@ -15,6 +15,9 @@ test("widget file is isolated and does not embed secrets", () => {
   assert.match(source, /attachShadow/);
   assert.match(source, /data-bot-id|dataset\.botId/);
   assert.match(source, /\/api\/public\/lead/);
+  assert.match(source, /View product/);
+  assert.match(source, /product\.imageUrl/);
+  assert.match(source, /referrerPolicy = "no-referrer"/);
   assert.doesNotMatch(source, /service_role|SUPABASE_SERVICE|DATABASE_URL/);
 });
 

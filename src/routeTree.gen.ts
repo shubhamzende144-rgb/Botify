@@ -19,6 +19,7 @@ import { Route as AppAdminRouteImport } from './routes/app/admin'
 import { Route as AppSettingsRouteImport } from './routes/app/settings'
 import { Route as CPublicIdRouteImport } from './routes/c/$publicId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiAuthProvidersRouteImport } from './routes/api/auth/providers'
 import { Route as ApiPublicChatRouteImport } from './routes/api/public/chat'
 import { Route as ApiPublicConfigRouteImport } from './routes/api/public/config'
 import { Route as ApiPublicFeedbackRouteImport } from './routes/api/public/feedback'
@@ -84,6 +85,11 @@ const CPublicIdRoute = CPublicIdRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthProvidersRoute = ApiAuthProvidersRouteImport.update({
+  id: '/api/auth/providers',
+  path: '/api/auth/providers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicChatRoute = ApiPublicChatRouteImport.update({
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/app/bots/$botId': typeof AppBotsBotIdRouteRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/auth/providers': typeof ApiAuthProvidersRoute
   '/api/public/chat': typeof ApiPublicChatRoute
   '/api/public/config': typeof ApiPublicConfigRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/c/$publicId': typeof CPublicIdRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/auth/providers': typeof ApiAuthProvidersRoute
   '/api/public/chat': typeof ApiPublicChatRoute
   '/api/public/config': typeof ApiPublicConfigRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/app/bots/$botId': typeof AppBotsBotIdRouteRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/auth/providers': typeof ApiAuthProvidersRoute
   '/api/public/chat': typeof ApiPublicChatRoute
   '/api/public/config': typeof ApiPublicConfigRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
@@ -267,6 +276,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/bots/$botId'
     | '/api/auth/$'
+    | '/api/auth/providers'
     | '/api/public/chat'
     | '/api/public/config'
     | '/api/public/feedback'
@@ -293,6 +303,7 @@ export interface FileRouteTypes {
     | '/c/$publicId'
     | '/app'
     | '/api/auth/$'
+    | '/api/auth/providers'
     | '/api/public/chat'
     | '/api/public/config'
     | '/api/public/feedback'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/bots/$botId'
     | '/api/auth/$'
+    | '/api/auth/providers'
     | '/api/public/chat'
     | '/api/public/config'
     | '/api/public/feedback'
@@ -346,6 +358,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   CPublicIdRoute: typeof CPublicIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiAuthProvidersRoute: typeof ApiAuthProvidersRoute
   ApiPublicChatRoute: typeof ApiPublicChatRoute
   ApiPublicConfigRoute: typeof ApiPublicConfigRoute
   ApiPublicFeedbackRoute: typeof ApiPublicFeedbackRoute
@@ -423,6 +436,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/providers': {
+      id: '/api/auth/providers'
+      path: '/api/auth/providers'
+      fullPath: '/api/auth/providers'
+      preLoaderRoute: typeof ApiAuthProvidersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/chat': {
@@ -608,6 +628,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   CPublicIdRoute: CPublicIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiAuthProvidersRoute: ApiAuthProvidersRoute,
   ApiPublicChatRoute: ApiPublicChatRoute,
   ApiPublicConfigRoute: ApiPublicConfigRoute,
   ApiPublicFeedbackRoute: ApiPublicFeedbackRoute,
