@@ -14,6 +14,7 @@ import { Route as AppRouteRouteImport } from './routes/app/route'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppAdminRouteImport } from './routes/app/admin'
@@ -61,6 +62,11 @@ const HealthRoute = HealthRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
@@ -247,6 +255,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
@@ -279,6 +288,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/health'
     | '/login'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/health'
     | '/login'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
@@ -337,6 +348,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/health'
     | '/login'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
@@ -368,6 +380,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRoute
   HealthRoute: typeof HealthRoute
   LoginRoute: typeof LoginRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   CPublicIdRoute: typeof CPublicIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -414,6 +427,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -646,6 +666,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRoute,
   HealthRoute: HealthRoute,
   LoginRoute: LoginRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   CPublicIdRoute: CPublicIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
