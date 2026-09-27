@@ -9,6 +9,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "google-site-verification", content: "psQVmOJqn8Q8S69LzFoG7M5FloM0IKpge3FW_wGxn40" },
       { title: "Keel" },
       { name: "description", content: "Grounded website chatbots trained on your own pages, files, and catalog." },
       { name: "theme-color", content: "#0c0d0f" },
