@@ -144,7 +144,7 @@ export async function answerQuestion(input: {
 
   const intent = classifyIntent(question);
   const directReply = directIntentReply(intent, input.bot.name);
-  const products = intent === "product" ? await searchCatalog(input.bot.organizationId, input.bot.id, question) : [];
+  const products = directReply ? [] : await searchCatalog(input.bot.organizationId, input.bot.id, question);
 
   const rows = directReply ? [] : await database<{
     id: string;
@@ -180,35 +180,47 @@ export async function answerQuestion(input: {
   if (directReply) {
     answer = directReply;
     unanswered = false;
-  } else if (products.length) {
-    answer = `I found ${products.length} product${products.length === 1 ? "" : "s"} that may match.`;
-    unanswered = false;
-  } else if (!hits.length) {
-    answer = intent === "product"
-      ? "I could not find a matching product in this catalog. Try sharing a category, budget, size, or color."
-      : unrelatedFallback;
-    unanswered = true;
   } else {
-    const prompt = buildMessages({
-      botName: input.bot.name,
-      language: input.bot.language,
-      instructions: input.bot.instructions,
-      question,
-      chunks: hits.map((hit) => ({
+    const productChunks = products.map((p) => ({
+      title: p.name,
+      url: p.productUrl,
+      content: `Product: ${p.name}\nPrice: ${p.price ? `${p.price} ${p.currency || ""}` : "N/A"}\nAvailability: ${p.availability}\nDescription: ${p.description}`,
+    }));
+    const combinedChunks = [
+      ...productChunks,
+      ...hits.map((hit) => ({
         title: hit.title || "Source",
         url: hit.sourceUrl,
         content: hit.content,
       })),
-    });
-    const generated = await generateAnswer(prompt.system, prompt.user);
-    if (generated.ok) {
-      answer = toPlainAnswer(generated.text);
-      unanswered = looksUnanswered(answer);
-    } else if (generated.missingKey) {
-      answer = "Answer generation is not available right now. Please try again later.";
-      unanswered = true;
+    ];
+    if (combinedChunks.length > 0) {
+      const prompt = buildMessages({
+        botName: input.bot.name,
+        language: input.bot.language,
+        instructions: input.bot.instructions,
+        question,
+        chunks: combinedChunks,
+      });
+      const generated = await generateAnswer(prompt.system, prompt.user);
+      if (generated.ok) {
+        answer = toPlainAnswer(generated.text);
+        unanswered = looksUnanswered(answer);
+      } else if (products.length > 0) {
+        const lines = products.map((p) => `• ${p.name}${p.price ? ` - ${p.price} ${p.currency || ""}` : ""}`);
+        answer = `Here are matching products from our catalog:\n\n${lines.join("\n")}`;
+        unanswered = false;
+      } else if (generated.missingKey) {
+        answer = "Answer generation is not available right now. Please try again later.";
+        unanswered = true;
+      } else {
+        answer = "I could not generate an answer just now. Please try again.";
+        unanswered = true;
+      }
     } else {
-      answer = "I could not generate an answer just now. Please try again.";
+      answer = intent === "product"
+        ? "I could not find a matching product in this catalog. Try sharing a category, budget, size, or color."
+        : unrelatedFallback;
       unanswered = true;
     }
   }

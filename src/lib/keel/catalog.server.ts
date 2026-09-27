@@ -22,6 +22,25 @@ export async function searchCatalog(orgId: string, botId: string, question: stri
   const rows = await dbx<{id:string;name:string;description:string;category:string;variants:string;price:string|null;currency:string;image_url:string|null;product_url:string|null;availability:string}>`
     select id,name,description,category,variants,price::text,currency,image_url,product_url,availability from catalog_products
     where organization_id=${orgId} and bot_id=${botId} order by updated_at desc limit 100`;
-  const matching=rows.filter(r=>{const text=`${r.name} ${r.description} ${r.category} ${r.variants}`.toLowerCase();const price=r.price===null?null:Number(r.price);return (!filters.budget||price!==null&&price<=filters.budget)&&terms.every(term=>text.includes(term));});
-  return matching.slice(0,Math.min(8,Math.max(1,limit))).map((r) => ({ id:r.id,name:r.name,description:r.description.slice(0,240),price:r.price,currency:r.currency,imageUrl:r.image_url,productUrl:r.product_url,availability:r.availability }));
+  if (!rows.length) return [];
+  let matching = rows.filter(r => {
+    const price = r.price === null ? null : Number(r.price);
+    if (filters.budget !== null && (price === null || price > filters.budget)) return false;
+    if (!terms.length) return true;
+    const text = `${r.name} ${r.description} ${r.category} ${r.variants}`.toLowerCase();
+    return terms.some(term => text.includes(term));
+  });
+  if (terms.length && matching.length > 1) {
+    matching.sort((a, b) => {
+      const textA = `${a.name} ${a.description} ${a.category} ${a.variants}`.toLowerCase();
+      const textB = `${b.name} ${b.description} ${b.category} ${b.variants}`.toLowerCase();
+      const scoreA = terms.filter(t => textA.includes(t)).length;
+      const scoreB = terms.filter(t => textB.includes(t)).length;
+      return scoreB - scoreA;
+    });
+  }
+  if (!matching.length && filters.budget === null) {
+    matching = rows;
+  }
+  return matching.slice(0, Math.min(8, Math.max(1, limit))).map((r) => ({ id:r.id,name:r.name,description:r.description.slice(0,240),price:r.price,currency:r.currency,imageUrl:r.image_url,productUrl:r.product_url,availability:r.availability }));
 }

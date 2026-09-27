@@ -334,9 +334,10 @@ export async function syncIntegration(userId: string, integrationId: string, tab
       update integrations set config = ${JSON.stringify(config)}, updated_at = now() where id = ${row.id}
     `;
   } else if (row.provider === "shopify") {
-    const payload = await shopify(String(config.shop), secret.accessToken ?? "", "/products.json?limit=50");
-    docs = productsToDocs(payload, "products");
-    products = shopifyCatalog(payload);
+    const shop = String(config.shop);
+    const payload = await shopify(shop, secret.accessToken ?? "", "/products.json?limit=50");
+    docs = productsToDocs(payload, "products", shop);
+    products = shopifyCatalog(payload, shop);
   } else if (row.provider === "woocommerce") {
     const payload = await woo(String(config.siteUrl), secret, "/wp-json/wc/v3/products?per_page=50");
     docs = wooProducts(payload);
@@ -597,7 +598,7 @@ async function woo(site: string, secret: SecretBag, path: string) {
   }
 }
 
-function productsToDocs(payload: Record<string, unknown>, key: string) {
+function productsToDocs(payload: Record<string, unknown>, key: string, shopDomain?: string) {
   const products = Array.isArray(payload[key]) ? (payload[key] as Record<string, unknown>[]) : [];
   return products.slice(0, 50).map((product) => {
     const variants = Array.isArray(product.variants) ? (product.variants as Record<string, unknown>[]) : [];
@@ -605,16 +606,18 @@ function productsToDocs(payload: Record<string, unknown>, key: string) {
       .map((variant) => `${String(variant.title ?? "Default")}: ${String(variant.price ?? "")} in stock ${String(variant.inventory_quantity ?? "unknown")}`)
       .join("\n");
     const body = String(product.body_html ?? "").replace(/<[^>]+>/g, " ");
+    const handle = String(product.handle ?? product.id ?? "").trim();
+    const productUrl = shopDomain && handle ? safeRemoteUrl(`https://${shopDomain}/products/${handle}`) : null;
     return {
       title: String(product.title ?? "Product"),
-      url: null,
+      url: productUrl,
       content: `${String(product.title ?? "")}\n${body}\n${prices}`.trim(),
     };
   });
 }
 
 function safeRemoteUrl(value: unknown): string | null { try { const url = new URL(String(value ?? "")); return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null; } catch { return null; } }
-function shopifyCatalog(payload: Record<string, unknown>): CatalogInput[] { return ((payload.products as Record<string,unknown>[] | undefined) ?? []).slice(0,50).map((p) => { const vs=Array.isArray(p.variants)?p.variants as Record<string,unknown>[]:[]; const first=vs[0]??{}; return { externalId:String(p.id??p.handle??p.title),name:String(p.title??"Product"),description:String(p.body_html??"").replace(/<[^>]+>/g," "),category:String(p.product_type??""),price:first.price===undefined?null:Number(first.price),currency:"",imageUrl:safeRemoteUrl((p.image as {src?:unknown}|undefined)?.src),productUrl:null,variants:vs.map(v=>String(v.title??"")).filter(Boolean),availability:vs.some(v=>Number(v.inventory_quantity??0)>0)?"in_stock":"unknown" }; }); }
+function shopifyCatalog(payload: Record<string, unknown>, shopDomain?: string): CatalogInput[] { return ((payload.products as Record<string,unknown>[] | undefined) ?? []).slice(0,50).map((p) => { const vs=Array.isArray(p.variants)?p.variants as Record<string,unknown>[]:[]; const first=vs[0]??{}; const handle=String(p.handle??p.id??"").trim(); const productUrl=shopDomain&&handle?safeRemoteUrl(`https://${shopDomain}/products/${handle}`):null; return { externalId:String(p.id??p.handle??p.title),name:String(p.title??"Product"),description:String(p.body_html??"").replace(/<[^>]+>/g," "),category:String(p.product_type??""),price:first.price===undefined?null:Number(first.price),currency:"",imageUrl:safeRemoteUrl((p.image as {src?:unknown}|undefined)?.src),productUrl,variants:vs.map(v=>String(v.title??"")).filter(Boolean),availability:vs.some(v=>Number(v.inventory_quantity??0)>0)?"in_stock":"unknown" }; }); }
 function wooCatalog(payload: unknown): CatalogInput[] { return (Array.isArray(payload)?payload:[]).slice(0,50).map((p:Record<string,unknown>) => ({ externalId:String(p.id??p.sku??p.name),name:String(p.name??"Product"),description:String(p.description??"").replace(/<[^>]+>/g," "),category:Array.isArray(p.categories)?String((p.categories[0] as {name?:unknown}|undefined)?.name??""):"",price:p.price===undefined?null:Number(p.price),currency:String(p.currency??""),imageUrl:safeRemoteUrl((Array.isArray(p.images)?p.images[0] as {src?:unknown}:undefined)?.src),productUrl:safeRemoteUrl(p.permalink),variants:[],availability:String(p.stock_status??"unknown") })); }
 function genericCatalog(payload: unknown): CatalogInput[] { const list=Array.isArray(payload)?payload:Array.isArray((payload as {products?:unknown[]})?.products)?(payload as {products:unknown[]}).products:Array.isArray((payload as {data?:unknown[]})?.data)?(payload as {data:unknown[]}).data:[]; return list.slice(0,50).flatMap((item,index)=>{if(!item||typeof item!=="object")return [];const p=item as Record<string,unknown>;const n=String(p.name??p.title??"");if(!n)return [];return [{externalId:String(p.id??p.sku??index),name:n,description:String(p.description??""),category:String(p.category??""),price:p.price===undefined?null:Number(p.price),currency:String(p.currency??""),imageUrl:safeRemoteUrl(p.image_url??p.image),productUrl:safeRemoteUrl(p.product_url??p.url??p.link),variants:Array.isArray(p.variants)?p.variants.map(String):[],availability:String(p.availability??p.stock_status??"unknown")}];}); }
 
