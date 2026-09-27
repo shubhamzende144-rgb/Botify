@@ -52,3 +52,30 @@ test("widget settings fall back to a safe look", () => {
   assert.equal(look.width, 440);
   assert.equal(look.height, 420);
 });
+
+test("assertPublicId accepts public IDs and internal bot IDs", async () => {
+  const { assertPublicId } = await import("./ids.ts");
+  assert.equal(assertPublicId("2pvgn5jemz62"), "2pvgn5jemz62");
+  assert.equal(assertPublicId("bot_2pvgn5jemz62"), "bot_2pvgn5jemz62");
+  assert.throws(() => assertPublicId("short"), /Invalid bot id/);
+  assert.throws(() => assertPublicId("invalid!id!format"), /Invalid bot id/);
+});
+
+test("public config bot parameter validation enforces public IDs and internal bot IDs", async () => {
+  const { assertPublicId } = await import("./ids.ts");
+
+  // Valid 12-char public bot ID (e.g., storefront widget)
+  assert.equal(assertPublicId("2pvgn5jemz62"), "2pvgn5jemz62");
+
+  // Valid internal bot ID (e.g., bot_0123456789abcdef)
+  assert.equal(assertPublicId("bot_0123456789abcdef"), "bot_0123456789abcdef");
+
+  // Missing / empty bot ID throws
+  assert.throws(() => assertPublicId(""), /Invalid bot id/);
+
+  // Short or malformed bot ID throws
+  assert.throws(() => assertPublicId("bad"), /Invalid bot id/);
+  assert.throws(() => assertPublicId("invalid!id!format"), /Invalid bot id/);
+});
+
+

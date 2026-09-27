@@ -26,7 +26,7 @@ export function visitorId(): string {
 }
 
 const ID_RE = /^[a-z][a-z0-9_]{4,80}$/;
-const PUBLIC_RE = /^[a-z0-9]{8,32}$/;
+const PUBLIC_RE = /^[a-z0-9_]{8,40}$/;
 
 export function assertId(value: string, label = "id"): string {
   if (!ID_RE.test(value)) throw new Error(`Invalid ${label}`);
