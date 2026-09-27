@@ -14,6 +14,7 @@ import { Route as AppRouteRouteImport } from './routes/app/route'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppAdminRouteImport } from './routes/app/admin'
 import { Route as AppSettingsRouteImport } from './routes/app/settings'
@@ -60,6 +61,11 @@ const HealthRoute = HealthRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
   '/c/$publicId': typeof CPublicIdRoute
@@ -210,6 +217,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
   '/c/$publicId': typeof CPublicIdRoute
@@ -239,6 +247,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
   '/c/$publicId': typeof CPublicIdRoute
@@ -270,6 +279,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/health'
     | '/login'
+    | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
     | '/c/$publicId'
@@ -298,6 +308,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/health'
     | '/login'
+    | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
     | '/c/$publicId'
@@ -326,6 +337,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/health'
     | '/login'
+    | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
     | '/c/$publicId'
@@ -356,6 +368,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRoute
   HealthRoute: typeof HealthRoute
   LoginRoute: typeof LoginRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   CPublicIdRoute: typeof CPublicIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAuthProvidersRoute: typeof ApiAuthProvidersRoute
@@ -401,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -626,6 +646,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRoute,
   HealthRoute: HealthRoute,
   LoginRoute: LoginRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   CPublicIdRoute: CPublicIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAuthProvidersRoute: ApiAuthProvidersRoute,
