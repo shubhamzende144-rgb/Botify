@@ -12,3 +12,6 @@
 - Order lookup requires both order number and email. The result is not written into the vector or chunk store.
 - API keys are stored as SHA-256 hashes and can be revoked. They are not accepted by the chat API. The widget uses only the public bot id.
 - Errors returned to the browser are short. Database connection strings are scrubbed from connector failures.
+- Shopify embedded API routes verify App Bridge session tokens (JWT, HS256) and resolve tenant identity strictly from verified `dest` claims. Client-supplied shop parameters are ignored for authorization.
+- Shopify OAuth callbacks perform timing-safe HMAC validation, state cookie CSRF verification, and 5-minute timestamp freshness checks.
+- Content-Security-Policy `frame-ancestors https://*.myshopify.com https://admin.shopify.com;` is strictly scoped to `/shopify*` routes; standalone Botify pages retain frame blocking.
