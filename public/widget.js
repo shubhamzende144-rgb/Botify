@@ -7,10 +7,11 @@
 
   const host = document.createElement("div");
   host.setAttribute("data-keel-widget", botId);
+  host.style.setProperty("display", "block", "important");
   const shadow = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = `
-    :host { all: initial; }
+    :host { all: initial; display: block !important; }
     * { box-sizing: border-box; font-family: Figtree, ui-sans-serif, system-ui, sans-serif; }
     .launch, .panel { position: fixed; z-index: 2147483000; }
     .launch {
