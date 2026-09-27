@@ -15,6 +15,7 @@ import { Route as DocsRouteImport } from './routes/docs'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as ShopifyRouteImport } from './routes/shopify'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppAdminRouteImport } from './routes/app/admin'
@@ -26,6 +27,10 @@ import { Route as ApiPublicChatRouteImport } from './routes/api/public/chat'
 import { Route as ApiPublicConfigRouteImport } from './routes/api/public/config'
 import { Route as ApiPublicFeedbackRouteImport } from './routes/api/public/feedback'
 import { Route as ApiPublicLeadRouteImport } from './routes/api/public/lead'
+import { Route as ApiShopifyAuthRouteImport } from './routes/api/shopify/auth'
+import { Route as ApiShopifyCallbackRouteImport } from './routes/api/shopify/callback'
+import { Route as ApiShopifyDataRouteImport } from './routes/api/shopify/data'
+import { Route as ApiShopifyWebhooksRouteImport } from './routes/api/shopify/webhooks'
 import { Route as ApiV1HealthRouteImport } from './routes/api/v1/health'
 import { Route as AppBotsIndexRouteImport } from './routes/app/bots/index'
 import { Route as AppBotsBotIdRouteRouteImport } from './routes/app/bots/$botId/route'
@@ -67,6 +72,11 @@ const LoginRoute = LoginRouteImport.update({
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   id: '/robots.txt',
   path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopifyRoute = ShopifyRouteImport.update({
+  id: '/shopify',
+  path: '/shopify',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -122,6 +132,26 @@ const ApiPublicFeedbackRoute = ApiPublicFeedbackRouteImport.update({
 const ApiPublicLeadRoute = ApiPublicLeadRouteImport.update({
   id: '/api/public/lead',
   path: '/api/public/lead',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiShopifyAuthRoute = ApiShopifyAuthRouteImport.update({
+  id: '/api/shopify/auth',
+  path: '/api/shopify/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiShopifyCallbackRoute = ApiShopifyCallbackRouteImport.update({
+  id: '/api/shopify/callback',
+  path: '/api/shopify/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiShopifyDataRoute = ApiShopifyDataRouteImport.update({
+  id: '/api/shopify/data',
+  path: '/api/shopify/data',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiShopifyWebhooksRoute = ApiShopifyWebhooksRouteImport.update({
+  id: '/api/shopify/webhooks',
+  path: '/api/shopify/webhooks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1HealthRoute = ApiV1HealthRouteImport.update({
@@ -195,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/shopify': typeof ShopifyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
@@ -207,6 +238,10 @@ export interface FileRoutesByFullPath {
   '/api/public/config': typeof ApiPublicConfigRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
   '/api/public/lead': typeof ApiPublicLeadRoute
+  '/api/shopify/auth': typeof ApiShopifyAuthRoute
+  '/api/shopify/callback': typeof ApiShopifyCallbackRoute
+  '/api/shopify/data': typeof ApiShopifyDataRoute
+  '/api/shopify/webhooks': typeof ApiShopifyWebhooksRoute
   '/api/v1/health': typeof ApiV1HealthRoute
   '/app/bots/new': typeof AppBotsNewRoute
   '/app/bots/': typeof AppBotsIndexRoute
@@ -225,6 +260,7 @@ export interface FileRoutesByTo {
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/shopify': typeof ShopifyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
@@ -236,6 +272,10 @@ export interface FileRoutesByTo {
   '/api/public/config': typeof ApiPublicConfigRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
   '/api/public/lead': typeof ApiPublicLeadRoute
+  '/api/shopify/auth': typeof ApiShopifyAuthRoute
+  '/api/shopify/callback': typeof ApiShopifyCallbackRoute
+  '/api/shopify/data': typeof ApiShopifyDataRoute
+  '/api/shopify/webhooks': typeof ApiShopifyWebhooksRoute
   '/api/v1/health': typeof ApiV1HealthRoute
   '/app/bots/new': typeof AppBotsNewRoute
   '/app/bots': typeof AppBotsIndexRoute
@@ -256,6 +296,7 @@ export interface FileRoutesById {
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/shopify': typeof ShopifyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
@@ -268,6 +309,10 @@ export interface FileRoutesById {
   '/api/public/config': typeof ApiPublicConfigRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
   '/api/public/lead': typeof ApiPublicLeadRoute
+  '/api/shopify/auth': typeof ApiShopifyAuthRoute
+  '/api/shopify/callback': typeof ApiShopifyCallbackRoute
+  '/api/shopify/data': typeof ApiShopifyDataRoute
+  '/api/shopify/webhooks': typeof ApiShopifyWebhooksRoute
   '/api/v1/health': typeof ApiV1HealthRoute
   '/app/bots/new': typeof AppBotsNewRoute
   '/app/bots/': typeof AppBotsIndexRoute
@@ -289,6 +334,7 @@ export interface FileRouteTypes {
     | '/health'
     | '/login'
     | '/robots.txt'
+    | '/shopify'
     | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
@@ -301,6 +347,10 @@ export interface FileRouteTypes {
     | '/api/public/config'
     | '/api/public/feedback'
     | '/api/public/lead'
+    | '/api/shopify/auth'
+    | '/api/shopify/callback'
+    | '/api/shopify/data'
+    | '/api/shopify/webhooks'
     | '/api/v1/health'
     | '/app/bots/new'
     | '/app/bots/'
@@ -319,6 +369,7 @@ export interface FileRouteTypes {
     | '/health'
     | '/login'
     | '/robots.txt'
+    | '/shopify'
     | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
@@ -330,6 +381,10 @@ export interface FileRouteTypes {
     | '/api/public/config'
     | '/api/public/feedback'
     | '/api/public/lead'
+    | '/api/shopify/auth'
+    | '/api/shopify/callback'
+    | '/api/shopify/data'
+    | '/api/shopify/webhooks'
     | '/api/v1/health'
     | '/app/bots/new'
     | '/app/bots'
@@ -349,6 +404,7 @@ export interface FileRouteTypes {
     | '/health'
     | '/login'
     | '/robots.txt'
+    | '/shopify'
     | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
@@ -361,6 +417,10 @@ export interface FileRouteTypes {
     | '/api/public/config'
     | '/api/public/feedback'
     | '/api/public/lead'
+    | '/api/shopify/auth'
+    | '/api/shopify/callback'
+    | '/api/shopify/data'
+    | '/api/shopify/webhooks'
     | '/api/v1/health'
     | '/app/bots/new'
     | '/app/bots/'
@@ -381,6 +441,7 @@ export interface RootRouteChildren {
   HealthRoute: typeof HealthRoute
   LoginRoute: typeof LoginRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  ShopifyRoute: typeof ShopifyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   CPublicIdRoute: typeof CPublicIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -389,6 +450,10 @@ export interface RootRouteChildren {
   ApiPublicConfigRoute: typeof ApiPublicConfigRoute
   ApiPublicFeedbackRoute: typeof ApiPublicFeedbackRoute
   ApiPublicLeadRoute: typeof ApiPublicLeadRoute
+  ApiShopifyAuthRoute: typeof ApiShopifyAuthRoute
+  ApiShopifyCallbackRoute: typeof ApiShopifyCallbackRoute
+  ApiShopifyDataRoute: typeof ApiShopifyDataRoute
+  ApiShopifyWebhooksRoute: typeof ApiShopifyWebhooksRoute
   ApiV1HealthRoute: typeof ApiV1HealthRoute
 }
 
@@ -434,6 +499,13 @@ declare module '@tanstack/react-router' {
       path: '/robots.txt'
       fullPath: '/robots.txt'
       preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shopify': {
+      id: '/shopify'
+      path: '/shopify'
+      fullPath: '/shopify'
+      preLoaderRoute: typeof ShopifyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -511,6 +583,34 @@ declare module '@tanstack/react-router' {
       path: '/api/public/lead'
       fullPath: '/api/public/lead'
       preLoaderRoute: typeof ApiPublicLeadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/shopify/auth': {
+      id: '/api/shopify/auth'
+      path: '/api/shopify/auth'
+      fullPath: '/api/shopify/auth'
+      preLoaderRoute: typeof ApiShopifyAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/shopify/callback': {
+      id: '/api/shopify/callback'
+      path: '/api/shopify/callback'
+      fullPath: '/api/shopify/callback'
+      preLoaderRoute: typeof ApiShopifyCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/shopify/data': {
+      id: '/api/shopify/data'
+      path: '/api/shopify/data'
+      fullPath: '/api/shopify/data'
+      preLoaderRoute: typeof ApiShopifyDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/shopify/webhooks': {
+      id: '/api/shopify/webhooks'
+      path: '/api/shopify/webhooks'
+      fullPath: '/api/shopify/webhooks'
+      preLoaderRoute: typeof ApiShopifyWebhooksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/health': {
@@ -667,6 +767,7 @@ const rootRouteChildren: RootRouteChildren = {
   HealthRoute: HealthRoute,
   LoginRoute: LoginRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  ShopifyRoute: ShopifyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   CPublicIdRoute: CPublicIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
@@ -675,6 +776,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicConfigRoute: ApiPublicConfigRoute,
   ApiPublicFeedbackRoute: ApiPublicFeedbackRoute,
   ApiPublicLeadRoute: ApiPublicLeadRoute,
+  ApiShopifyAuthRoute: ApiShopifyAuthRoute,
+  ApiShopifyCallbackRoute: ApiShopifyCallbackRoute,
+  ApiShopifyDataRoute: ApiShopifyDataRoute,
+  ApiShopifyWebhooksRoute: ApiShopifyWebhooksRoute,
   ApiV1HealthRoute: ApiV1HealthRoute,
 }
 export const routeTree = rootRouteImport

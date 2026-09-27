@@ -553,8 +553,9 @@ async function shopify(shop: string, token: string, path: string) {
   await assertHost(shop);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
+  const apiVersion = process.env.SHOPIFY_API_VERSION?.trim() || "2025-01";
   try {
-    const res = await fetch(`https://${shop}/admin/api/2024-10${path}`, {
+    const res = await fetch(`https://${shop}/admin/api/${apiVersion}${path}`, {
       signal: ctrl.signal,
       headers: { "X-Shopify-Access-Token": token, accept: "application/json" },
     });

@@ -105,7 +105,15 @@ export default async function grokPwaMiddleware(
     String(result.headers.get("content-type") ?? "").includes("text/html") &&
     !result.headers.get("content-encoding")
   ) {
-    return injectHeadStreaming(result, requestHost(event));
+    const res = injectHeadStreaming(result, requestHost(event));
+    if (path.startsWith("/shopify") || path.startsWith("/api/shopify")) {
+      res.headers.set(
+        "content-security-policy",
+        "frame-ancestors https://*.myshopify.com https://admin.shopify.com;",
+      );
+      res.headers.delete("x-frame-options");
+    }
+    return res;
   }
   return result;
 }
