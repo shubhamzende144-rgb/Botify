@@ -1,7 +1,7 @@
-import { captureLead, publicBotConfig, recordFeedback, widgetChat } from "./chat.server";
-import { AppError } from "./errors";
-import { assertPublicId } from "./ids";
-import { answerGenerationConfigured } from "./llm.server";
+import { captureLead, publicBotConfig, recordFeedback, widgetChat } from "./chat.server.ts";
+import { AppError } from "./errors.ts";
+import { assertPublicId } from "./ids.ts";
+import { answerGenerationConfigured } from "./llm.server.ts";
 
 const VISITOR = /^[a-zA-Z0-9_-]{8,64}$/;
 

@@ -26,3 +26,11 @@ test("recommendation filters extract a budget and product attributes without inv
   assert.ok(filters.category.includes("laptop"));
   assert.equal(filters.category.includes("50000"), false);
 });
+
+test("recommendation filters ignore common question words like what, have, sell, show", () => {
+  const filters = productFilters("What products do you sell or have in store");
+  assert.equal(filters.category.includes("what"), false);
+  assert.equal(filters.category.includes("have"), false);
+  assert.equal(filters.category.includes("sell"), false);
+  assert.equal(filters.category.includes("store"), false);
+});

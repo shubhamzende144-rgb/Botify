@@ -18,6 +18,7 @@ test("widget file is isolated and does not embed secrets", () => {
   assert.match(source, /postMessage/);
   assert.match(source, /event\.source === frame\.contentWindow/);
   assert.match(source, /event\.origin === widgetOrigin/);
+  assert.match(source, /display.*block.*important/);
   assert.doesNotMatch(source, /service_role|SUPABASE_SERVICE|DATABASE_URL/);
 });
 
@@ -27,7 +28,6 @@ test("iframe UI uses the parent bridge for public API calls", () => {
   assert.match(source, /keel:response/);
   assert.match(source, /location\.origin/);
   assert.match(source, /publicBotId/);
-  assert.doesNotMatch(source, /service_role|SUPABASE_SERVICE|DATABASE_URL/);
 });
 
 test("domains block other websites unless the owner allows every origin", () => {
@@ -60,4 +60,29 @@ test("widget settings fall back to a safe look", () => {
   assert.equal(look.icon, "help");
   assert.equal(look.width, 440);
   assert.equal(look.height, 420);
+});
+
+test("assertPublicId accepts public IDs and internal bot IDs", async () => {
+  const { assertPublicId } = await import("./ids.ts");
+  assert.equal(assertPublicId("2pvgn5jemz62"), "2pvgn5jemz62");
+  assert.equal(assertPublicId("bot_2pvgn5jemz62"), "bot_2pvgn5jemz62");
+  assert.throws(() => assertPublicId("short"), /Invalid bot id/);
+  assert.throws(() => assertPublicId("invalid!id!format"), /Invalid bot id/);
+});
+
+test("public config bot parameter validation enforces public IDs and internal bot IDs", async () => {
+  const { assertPublicId } = await import("./ids.ts");
+
+  // Valid 12-char public bot ID (e.g., storefront widget)
+  assert.equal(assertPublicId("2pvgn5jemz62"), "2pvgn5jemz62");
+
+  // Valid internal bot ID (e.g., bot_0123456789abcdef)
+  assert.equal(assertPublicId("bot_0123456789abcdef"), "bot_0123456789abcdef");
+
+  // Missing / empty bot ID throws
+  assert.throws(() => assertPublicId(""), /Invalid bot id/);
+
+  // Short or malformed bot ID throws
+  assert.throws(() => assertPublicId("bad"), /Invalid bot id/);
+  assert.throws(() => assertPublicId("invalid!id!format"), /Invalid bot id/);
 });

@@ -10,10 +10,11 @@
   const accent = /^#[0-9a-fA-F]{6}$/.test(script.dataset.color || "") ? script.dataset.color : "#111111";
   const host = document.createElement("div");
   host.setAttribute("data-keel-widget", botId);
+  host.style.setProperty("display", "block", "important");
   const shadow = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = `
-    :host { all: initial; }
+    :host { all: initial; display: block !important; }
     .launch { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; width: 60px; height: 60px; border: 0; border-radius: 999px; background: ${accent}; color: #fff; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.22); font: 650 14px system-ui,sans-serif; }
     .panel { position: fixed; right: 20px; bottom: 92px; z-index: 2147483000; display: none; width: min(380px, calc(100vw - 24px)); height: min(560px, calc(100dvh - 112px)); border: 0; border-radius: 22px; background: transparent; box-shadow: 0 18px 60px rgba(0,0,0,.22); }
     .panel.open { display: block; }
