@@ -576,3 +576,43 @@ export const dropKey = createServerFn({ method: "POST" })
     await run(() => revokeApiKey(context.userId, data.keyId));
     return { ok: true as const };
   });
+
+export const invitePlatformAdmin = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => parse(z.object({ email: z.string().trim().email().max(160) }), input))
+  .handler(async ({ context, data }) => {
+    const { createPlatformInvitation } = await import("./admin.server");
+    return run(() => createPlatformInvitation(context.userId, data.email));
+  });
+
+export const fetchPlatformInvitations = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const { listPlatformInvitations } = await import("./admin.server");
+    return run(() => listPlatformInvitations(context.userId));
+  });
+
+export const revokePlatformInvitation = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => parse(z.object({ invitationId: idSchema }), input))
+  .handler(async ({ context, data }) => {
+    const { cancelPlatformInvitation } = await import("./admin.server");
+    await run(() => cancelPlatformInvitation(context.userId, data.invitationId));
+    return { ok: true as const };
+  });
+
+export const getPlatformInvitationInfo = createServerFn({ method: "POST" })
+  .validator((input: unknown) => parse(z.object({ token: z.string().min(16).max(200) }), input))
+  .handler(async ({ data }) => {
+    const { getPlatformInvitationDetails } = await import("./admin.server");
+    return run(() => getPlatformInvitationDetails(data.token));
+  });
+
+export const acceptPlatformInvitationLink = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => parse(z.object({ token: z.string().min(16).max(200) }), input))
+  .handler(async ({ context, data }) => {
+    const { acceptPlatformInvitation } = await import("./admin.server");
+    await run(() => acceptPlatformInvitation(context.userId, data.token));
+    return { ok: true as const };
+  });

@@ -145,6 +145,7 @@ export async function adminHome(userId: string) {
       platformRole: person.platform_role,
       email: person.email,
     })),
+    platformInvitations: await listPlatformInvitations(userId),
     usage: {
       chats30d: Number(chats[0]?.n ?? 0),
       tokens30d: Number(tokens[0]?.n ?? 0),
@@ -270,4 +271,202 @@ export async function revokeApiKey(userId: string, keyId: string) {
     action: "apikey.revoke",
     target: key.id,
   });
+}
+
+export async function createPlatformInvitation(
+  actorId: string,
+  emailInput: string,
+  originUrl?: string,
+) {
+  await requireAdmin(actorId);
+  const email = emailInput.trim().toLowerCase();
+  if (!email || !email.includes("@")) {
+    throw new AppError("A valid email address is required");
+  }
+
+  const database = await db();
+
+  // Check if already super_admin
+  const existingAdmin = await database<{ id: string }>`
+    select p.user_id from profiles p
+    join "user" u on u.id = p.user_id
+    where lower(u.email) = ${email} and p.platform_role = 'super_admin'
+  `;
+  if (existingAdmin[0]) {
+    throw new AppError("That user is already a platform admin");
+  }
+
+  const rawToken = `pinv_${randomBytes(24).toString("hex")}`;
+  const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+  const invId = id("pinv");
+  const pendingExisting = await database<{ id: string }>`
+    select id from platform_invitations
+    where lower(email) = ${email} and status = 'pending'
+  `;
+
+  if (pendingExisting[0]) {
+    await database`
+      update platform_invitations
+      set token_hash = ${tokenHash},
+          invited_by = ${actorId},
+          status = 'pending',
+          expires_at = ${expiresAt}::timestamptz,
+          updated_at = now()
+      where id = ${pendingExisting[0].id}
+    `;
+  } else {
+    await database`
+      insert into platform_invitations (
+        id, email, role, token_hash, invited_by, status, expires_at
+      ) values (
+        ${invId}, ${email}, 'super_admin', ${tokenHash}, ${actorId}, 'pending', ${expiresAt}::timestamptz
+      )
+    `;
+  }
+
+  const baseUrl = originUrl ?? (typeof process !== "undefined" ? process.env.BETTER_AUTH_URL : "") ?? "";
+  const cleanBase = baseUrl ? baseUrl.replace(/\/+$/, "") : "";
+  const inviteUrl = cleanBase ? `${cleanBase}/accept-invite?token=${rawToken}` : `/accept-invite?token=${rawToken}`;
+
+  console.log(`[platform-invitation] Invitation link generated for ${email} with role super_admin. Link: ${inviteUrl}`);
+
+  return {
+    id: pendingExisting[0]?.id ?? invId,
+    email,
+    role: "super_admin",
+    status: "pending",
+    expiresAt,
+    createdAt: new Date().toISOString(),
+    invitedBy: actorId,
+    inviteUrl,
+  };
+}
+
+export async function listPlatformInvitations(actorId: string) {
+  await requireAdmin(actorId);
+  const database = await db();
+
+  await database`
+    update platform_invitations
+    set status = 'expired', updated_at = now()
+    where status = 'pending' and expires_at < now()
+  `;
+
+  const rows = await database<{
+    id: string;
+    email: string;
+    role: string;
+    status: string;
+    expires_at: string;
+    created_at: string;
+    invited_by: string;
+    invited_by_name: string | null;
+  }>`
+    select i.id, i.email, i.role, i.status,
+           i.expires_at::text as expires_at, i.created_at::text as created_at,
+           i.invited_by, u.name as invited_by_name
+    from platform_invitations i
+    left join "user" u on u.id = i.invited_by
+    order by i.created_at desc
+  `;
+
+  return rows.map((row) => ({
+    id: row.id,
+    email: row.email,
+    role: row.role as "super_admin",
+    status: row.status,
+    expiresAt: row.expires_at,
+    createdAt: row.created_at,
+    invitedBy: row.invited_by,
+    invitedByName: row.invited_by_name ?? undefined,
+  }));
+}
+
+export async function cancelPlatformInvitation(actorId: string, invitationId: string) {
+  await requireAdmin(actorId);
+  const database = await db();
+  const rows = await database<{ id: string }>`select id from platform_invitations where id = ${invitationId}`;
+  if (!rows[0]) throw new AppError("Invitation not found", 404);
+  await database`update platform_invitations set status = 'canceled', updated_at = now() where id = ${invitationId}`;
+}
+
+export async function getPlatformInvitationDetails(rawToken: string) {
+  const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+  const database = await db();
+
+  const rows = await database<{
+    id: string;
+    email: string;
+    role: string;
+    status: string;
+    expires_at: string;
+    invited_by_name: string | null;
+  }>`
+    select i.id, i.email, i.role, i.status, i.expires_at::text as expires_at, u.name as invited_by_name
+    from platform_invitations i
+    left join "user" u on u.id = i.invited_by
+    where i.token_hash = ${tokenHash}
+  `;
+
+  const invite = rows[0];
+  if (!invite) throw new AppError("Platform invitation not found or invalid link", 404);
+
+  const isExpired = new Date(invite.expires_at).getTime() < Date.now();
+  let currentStatus = invite.status;
+
+  if (isExpired && currentStatus === "pending") {
+    currentStatus = "expired";
+    await database`update platform_invitations set status = 'expired', updated_at = now() where id = ${invite.id}`;
+  }
+
+  return {
+    id: invite.id,
+    email: invite.email,
+    role: "super_admin" as const,
+    status: currentStatus as import("./types").InvitationStatus,
+    expiresAt: invite.expires_at,
+    invitedByName: invite.invited_by_name ?? "Platform Admin",
+  };
+}
+
+export async function acceptPlatformInvitation(userId: string, rawToken: string) {
+  const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+  const database = await db();
+
+  const inviteRows = await database<{
+    id: string;
+    email: string;
+    status: string;
+    expires_at: string;
+  }>`select id, email, status, expires_at::text as expires_at from platform_invitations where token_hash = ${tokenHash}`;
+  
+  const invite = inviteRows[0];
+  if (!invite) throw new AppError("Invalid or expired platform invitation token", 404);
+
+  if (invite.status === "accepted") throw new AppError("This invitation has already been accepted");
+  if (invite.status === "canceled") throw new AppError("This invitation has been canceled");
+
+  const isExpired = new Date(invite.expires_at).getTime() < Date.now();
+  if (isExpired || invite.status === "expired") {
+    await database`update platform_invitations set status = 'expired', updated_at = now() where id = ${invite.id}`;
+    throw new AppError("This invitation link has expired");
+  }
+
+  const users = await database<{ email: string; name: string }>`select email, name from "user" where id = ${userId}`;
+  const user = users[0];
+  if (!user) throw new AppError("Authenticated user account not found", 401);
+
+  const display = user.name?.trim() || user.email?.split("@")[0] || "Admin";
+  
+  await database`
+    insert into profiles (user_id, display_name, platform_role)
+    values (${userId}, ${display}, 'super_admin')
+    on conflict (user_id) do update set platform_role = 'super_admin'
+  `;
+
+  await database`
+    update platform_invitations set status = 'accepted', updated_at = now() where id = ${invite.id}
+  `;
 }

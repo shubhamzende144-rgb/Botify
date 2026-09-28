@@ -55,7 +55,7 @@
         return new Promise((resolve) => {
           const requestId = String(++requestNumber);
           const listener = (event) => {
-            if (event.source !== window.parent || event.origin !== location.origin || event.data?.type !== "keel:response" || event.data.requestId !== requestId) return;
+            if (event.source !== window.parent || (parentOrigin && event.origin !== parentOrigin) || event.data?.type !== "keel:response" || event.data.requestId !== requestId) return;
             window.removeEventListener("message", listener);
             resolve(event.data);
           };

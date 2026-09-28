@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { fetchAdmin, setAdminBot, setAdminFlag, setAdminPlan, setAdminSetting } from "@/lib/keel/api";
+import { fetchAdmin, setAdminBot, setAdminFlag, setAdminPlan, setAdminSetting, invitePlatformAdmin, revokePlatformInvitation } from "@/lib/keel/api";
 import { errText } from "@/lib/keel/format";
 import { useWorkspace } from "@/components/keel/workspace";
 import { Button } from "@/components/ui/button";
@@ -169,6 +169,107 @@ function AdminPage() {
           </form>
         ))}
       </section>
+      <section>
+        <h2 className="mb-2 font-medium">Platform Team</h2>
+        <div className="space-y-4">
+          <form
+            className="flex items-center gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = new FormData(e.currentTarget);
+              const email = String(form.get("email") || "").trim();
+              if (!email) return;
+              try {
+                const res = await invitePlatformAdmin({ data: { email } });
+                toast.success("Invitation generated");
+                navigator.clipboard.writeText(res.inviteUrl || "");
+                toast.success("Link copied to clipboard");
+                load();
+              } catch (err: unknown) {
+                toast.error(errText(err));
+              }
+            }}
+          >
+            <input
+              name="email"
+              type="email"
+              placeholder="admin@example.com"
+              required
+              className="h-9 w-64 rounded-sm border border-border bg-background px-2 text-sm"
+            />
+            <Button type="submit" size="sm" variant="secondary">
+              Invite Admin
+            </Button>
+          </form>
+
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted/50 text-xs uppercase text-muted-foreground border-b border-border">
+                <tr>
+                  <th className="px-4 py-2">User / Email</th>
+                  <th className="px-4 py-2">Status</th>
+                  <th className="px-4 py-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {/* Active Platform Admins */}
+                {data.users
+                  .filter((u) => u.platformRole === "super_admin")
+                  .map((user) => (
+                    <tr key={user.userId} className="hover:bg-muted/20">
+                      <td className="px-4 py-2">
+                        {user.displayName} <span className="text-muted-foreground">({user.email})</span>
+                      </td>
+                      <td className="px-4 py-2 text-primary font-medium">Active</td>
+                      <td className="px-4 py-2 text-right">
+                        {user.userId !== workspace.userId && (
+                          <span className="text-muted-foreground text-xs">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  
+                {/* Pending / Other Invitations */}
+                {data.platformInvitations.map((inv) => (
+                  <tr key={inv.id} className="hover:bg-muted/20">
+                    <td className="px-4 py-2">
+                      <div className="font-medium">{inv.email}</div>
+                      {inv.invitedByName ? <div className="text-xs text-muted-foreground">Invited by {inv.invitedByName}</div> : null}
+                    </td>
+                    <td className="px-4 py-2">
+                      <span className={inv.status === "pending" ? "text-amber-500 font-medium" : "text-muted-foreground capitalize"}>
+                        {inv.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2 text-right">
+                      {inv.status === "pending" ? (
+                        <button
+                          type="button"
+                          className="text-xs text-destructive hover:underline font-medium"
+                          onClick={async () => {
+                            try {
+                              await revokePlatformInvitation({ data: { invitationId: inv.id } });
+                              toast.success("Invitation canceled");
+                              load();
+                            } catch (err: unknown) {
+                              toast.error(errText(err));
+                            }
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <section>
         <h2 className="mb-2 font-medium">Accounts</h2>
         <ul className="space-y-1 text-sm text-muted-foreground">

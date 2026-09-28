@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { Button } from "@/components/ui/button";
-import { acceptInvitationLink, getInvitationInfo } from "@/lib/keel/api";
+import { acceptInvitationLink, getInvitationInfo, acceptPlatformInvitationLink, getPlatformInvitationInfo } from "@/lib/keel/api";
 import { errText } from "@/lib/keel/format";
-import type { InvitationDetails } from "@/lib/keel/types";
+import type { InvitationDetails, PlatformInvitationDetails } from "@/lib/keel/types";
 
 export const Route = createFileRoute("/accept-invite")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -19,10 +19,12 @@ function AcceptInvitePage() {
   const { user, isPending: authPending } = useCurrentUserState();
   const navigate = useNavigate();
 
-  const [invite, setInvite] = useState<InvitationDetails | null>(null);
+  const [invite, setInvite] = useState<InvitationDetails | PlatformInvitationDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
+
+  const isPlatformInvite = token.startsWith("pinv_");
 
   useEffect(() => {
     if (!token) {
@@ -31,7 +33,11 @@ function AcceptInvitePage() {
       return;
     }
 
-    getInvitationInfo({ data: { token } })
+    const fetchInfo = isPlatformInvite 
+      ? getPlatformInvitationInfo({ data: { token } })
+      : getInvitationInfo({ data: { token } });
+
+    fetchInfo
       .then((info) => {
         setInvite(info);
         setLoading(false);
@@ -40,18 +46,24 @@ function AcceptInvitePage() {
         setError(errText(err));
         setLoading(false);
       });
-  }, [token]);
+  }, [token, isPlatformInvite]);
 
   async function handleAccept() {
     if (!token) return;
     setAccepting(true);
     try {
-      const result = await acceptInvitationLink({ data: { token } });
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("keel-org", result.organizationId);
+      if (isPlatformInvite) {
+        await acceptPlatformInvitationLink({ data: { token } });
+        toast.success("Joined platform team successfully!");
+        navigate({ to: "/app/admin" });
+      } else {
+        const result = await acceptInvitationLink({ data: { token } });
+        if (typeof localStorage !== "undefined") {
+          localStorage.setItem("keel-org", result.organizationId);
+        }
+        toast.success(`Joined ${result.organizationName} successfully!`);
+        navigate({ to: "/app" });
       }
-      toast.success(`Joined ${result.organizationName} successfully!`);
-      navigate({ to: "/app" });
     } catch (err: unknown) {
       toast.error(errText(err));
       setAccepting(false);
@@ -95,22 +107,25 @@ function AcceptInvitePage() {
               ? "This invitation has already been accepted."
               : `This invitation is no longer active (status: ${invite.status}).`}
           </p>
-          <Button onClick={() => navigate({ to: "/app" })}>Go to Workspace</Button>
+          <Button onClick={() => navigate({ to: "/app" })}>Go to Dashboard</Button>
         </div>
       </main>
     );
   }
+
+  const joinTargetName = isPlatformInvite ? "Platform Team" : (invite as InvitationDetails).organizationName;
+  const roleName = isPlatformInvite ? "Platform Admin" : invite.role;
 
   return (
     <main className="grid min-h-screen place-items-center bg-background px-4">
       <div className="w-full max-w-md space-y-6 rounded-2xl border border-border p-8 bg-card shadow-lg text-center">
         <div className="space-y-2">
           <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            Workspace Invitation
+            {isPlatformInvite ? "Platform Admin Invitation" : "Workspace Invitation"}
           </span>
-          <h1 className="font-display text-3xl tracking-tight">Join {invite.organizationName}</h1>
+          <h1 className="font-display text-3xl tracking-tight">Join {joinTargetName}</h1>
           <p className="text-sm text-muted-foreground">
-            {invite.invitedByName} has invited you to join <strong className="text-foreground">{invite.organizationName}</strong> as a <strong className="text-foreground capitalize">{invite.role}</strong>.
+            {invite.invitedByName} has invited you to join <strong className="text-foreground">{joinTargetName}</strong> as a <strong className="text-foreground capitalize">{roleName}</strong>.
           </p>
         </div>
 
@@ -133,7 +148,7 @@ function AcceptInvitePage() {
               <div className="font-medium text-foreground">{user.primaryEmail ?? user.displayName}</div>
             </div>
             <Button className="w-full h-11 text-base font-medium" onClick={handleAccept} disabled={accepting}>
-              {accepting ? "Accepting..." : `Accept & Join ${invite.organizationName}`}
+              {accepting ? "Accepting..." : `Accept & Join ${joinTargetName}`}
             </Button>
           </div>
         )}

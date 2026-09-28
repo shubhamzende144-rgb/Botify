@@ -194,3 +194,24 @@ export type Overview = {
   activity: Activity[];
 };
 
+export type PlatformInvitation = {
+  id: string;
+  email: string;
+  role: "super_admin";
+  status: InvitationStatus;
+  expiresAt: string;
+  createdAt: string;
+  invitedBy: string;
+  invitedByName?: string;
+  inviteUrl?: string;
+};
+
+export type PlatformInvitationDetails = {
+  id: string;
+  email: string;
+  role: "super_admin";
+  status: InvitationStatus;
+  expiresAt: string;
+  invitedByName: string;
+};
+
