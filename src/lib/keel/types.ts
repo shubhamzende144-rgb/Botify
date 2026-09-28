@@ -158,6 +158,32 @@ export type Member = {
   role: Role;
 };
 
+export type InvitationStatus = "pending" | "accepted" | "expired" | "canceled";
+
+export type WorkspaceInvitation = {
+  id: string;
+  organizationId: string;
+  email: string;
+  role: Role;
+  status: InvitationStatus;
+  expiresAt: string;
+  createdAt: string;
+  invitedBy: string;
+  invitedByName?: string;
+  inviteUrl?: string;
+};
+
+export type InvitationDetails = {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  email: string;
+  role: Role;
+  status: InvitationStatus;
+  expiresAt: string;
+  invitedByName: string;
+};
+
 export type Overview = {
   bots: number;
   conversations: number;
@@ -167,3 +193,4 @@ export type Overview = {
   limit: number;
   activity: Activity[];
 };
+

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth/client";
@@ -83,7 +83,12 @@ function SettingsPage() {
         </Button>
       </form>
       <section className="space-y-3">
-        <h2 className="font-medium">Members</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-medium">Members</h2>
+          <Link to="/app/team" className="text-xs text-primary font-medium hover:underline">
+            Manage Team & Access →
+          </Link>
+        </div>
         <ul className="divide-y divide-border rounded-xl border border-border">
           {members.map((member) => (
             <li key={member.id} className="flex items-center justify-between gap-3 px-3 py-3 text-sm">
@@ -91,7 +96,7 @@ function SettingsPage() {
                 {member.displayName}
                 <span className="text-muted-foreground"> · {member.role}</span>
               </span>
-              {canWrite && member.role !== "owner" ? (
+              {canWrite && member.role !== "owner" && member.userId !== workspace.userId ? (
                 <button
                   type="button"
                   className="text-destructive"
@@ -108,29 +113,6 @@ function SettingsPage() {
             </li>
           ))}
         </ul>
-        {canWrite ? (
-          <form
-            className="grid gap-2 md:grid-cols-[1fr_8rem_auto]"
-            onSubmit={(event) => {
-              event.preventDefault();
-              inviteMember({ data: { orgId, email, role } })
-                .then(() => getMembers({ data: { orgId } }))
-                .then((next) => {
-                  setMembers(next);
-                  setEmail("");
-                  toast.success("Member added");
-                })
-                .catch((error: unknown) => toast.error(errText(error)));
-            }}
-          >
-            <Input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email of an existing account" />
-            <Select value={role} onChange={(event) => setRole(event.target.value as "admin" | "member")}>
-              <option value="member">Member</option>
-              <option value="admin">Admin</option>
-            </Select>
-            <Button type="submit">Add</Button>
-          </form>
-        ) : null}
       </section>
       <form
         className="space-y-3"

@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
-import { audit, db, ensureWorkspace } from "./access.server";
-import { AppError } from "./errors";
-import { id } from "./ids";
-import { isPlan, planLimit, type PlanId } from "./plans";
+import { audit, db, ensureWorkspace } from "./access.server.ts";
+import { AppError } from "./errors.ts";
+import { id } from "./ids.ts";
+import { isPlan, planLimit, type PlanId } from "./plans.ts";
 
 async function requireAdmin(userId: string) {
   const workspace = await ensureWorkspace(userId);

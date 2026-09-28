@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
 import { Route as AppRouteRouteImport } from './routes/app/route'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as HealthRouteImport } from './routes/health'
@@ -20,6 +21,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppAdminRouteImport } from './routes/app/admin'
 import { Route as AppSettingsRouteImport } from './routes/app/settings'
+import { Route as AppTeamRouteImport } from './routes/app/team'
 import { Route as CPublicIdRouteImport } from './routes/c/$publicId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAuthProvidersRouteImport } from './routes/api/auth/providers'
@@ -47,6 +49,11 @@ import { Route as AppBotsBotIdConversationsConversationIdRouteImport } from './r
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcceptInviteRoute = AcceptInviteRouteImport.update({
+  id: '/accept-invite',
+  path: '/accept-invite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRouteRoute = AppRouteRouteImport.update({
@@ -97,6 +104,11 @@ const AppAdminRoute = AppAdminRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppTeamRoute = AppTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const CPublicIdRoute = CPublicIdRouteImport.update({
@@ -221,6 +233,7 @@ const AppBotsBotIdConversationsConversationIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteRouteWithChildren
+  '/accept-invite': typeof AcceptInviteRoute
   '/docs': typeof DocsRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
@@ -229,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/team': typeof AppTeamRoute
   '/c/$publicId': typeof CPublicIdRoute
   '/app/': typeof AppIndexRoute
   '/app/bots/$botId': typeof AppBotsBotIdRouteRouteWithChildren
@@ -256,6 +270,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/accept-invite': typeof AcceptInviteRoute
   '/docs': typeof DocsRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
@@ -264,6 +279,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/team': typeof AppTeamRoute
   '/c/$publicId': typeof CPublicIdRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -292,6 +308,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/app': typeof AppRouteRouteWithChildren
+  '/accept-invite': typeof AcceptInviteRoute
   '/docs': typeof DocsRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
@@ -300,6 +317,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/admin': typeof AppAdminRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/team': typeof AppTeamRoute
   '/c/$publicId': typeof CPublicIdRoute
   '/app/': typeof AppIndexRoute
   '/app/bots/$botId': typeof AppBotsBotIdRouteRouteWithChildren
@@ -330,6 +348,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/app'
+    | '/accept-invite'
     | '/docs'
     | '/health'
     | '/login'
@@ -338,6 +357,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
+    | '/app/team'
     | '/c/$publicId'
     | '/app/'
     | '/app/bots/$botId'
@@ -365,6 +385,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/accept-invite'
     | '/docs'
     | '/health'
     | '/login'
@@ -373,6 +394,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
+    | '/app/team'
     | '/c/$publicId'
     | '/app'
     | '/api/auth/$'
@@ -400,6 +422,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/app'
+    | '/accept-invite'
     | '/docs'
     | '/health'
     | '/login'
@@ -408,6 +431,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/app/admin'
     | '/app/settings'
+    | '/app/team'
     | '/c/$publicId'
     | '/app/'
     | '/app/bots/$botId'
@@ -437,6 +461,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRouteRoute: typeof AppRouteRouteWithChildren
+  AcceptInviteRoute: typeof AcceptInviteRoute
   DocsRoute: typeof DocsRoute
   HealthRoute: typeof HealthRoute
   LoginRoute: typeof LoginRoute
@@ -464,6 +489,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accept-invite': {
+      id: '/accept-invite'
+      path: '/accept-invite'
+      fullPath: '/accept-invite'
+      preLoaderRoute: typeof AcceptInviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -534,6 +566,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/app/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/team': {
+      id: '/app/team'
+      path: '/team'
+      fullPath: '/app/team'
+      preLoaderRoute: typeof AppTeamRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/c/$publicId': {
@@ -741,6 +780,7 @@ const AppBotsBotIdRouteRouteWithChildren =
 interface AppRouteRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppTeamRoute: typeof AppTeamRoute
   AppIndexRoute: typeof AppIndexRoute
   AppBotsBotIdRouteRoute: typeof AppBotsBotIdRouteRouteWithChildren
   AppBotsNewRoute: typeof AppBotsNewRoute
@@ -750,6 +790,7 @@ interface AppRouteRouteChildren {
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppTeamRoute: AppTeamRoute,
   AppIndexRoute: AppIndexRoute,
   AppBotsBotIdRouteRoute: AppBotsBotIdRouteRouteWithChildren,
   AppBotsNewRoute: AppBotsNewRoute,
@@ -763,6 +804,7 @@ const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRouteRoute: AppRouteRouteWithChildren,
+  AcceptInviteRoute: AcceptInviteRoute,
   DocsRoute: DocsRoute,
   HealthRoute: HealthRoute,
   LoginRoute: LoginRoute,

@@ -5,6 +5,7 @@ import { useWorkspace } from "./workspace";
 const links = [
   { to: "/app", label: "Overview", exact: true },
   { to: "/app/bots", label: "Bots", exact: false },
+  { to: "/app/team", label: "Team & Access", exact: false },
   { to: "/app/settings", label: "Settings", exact: false },
 ];
 

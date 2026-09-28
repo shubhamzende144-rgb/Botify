@@ -1,10 +1,10 @@
-import { getSql, type Sql } from "@/lib/db";
-import { AppError } from "./errors";
-import { chunkText } from "./chunk";
-import { id, publicId } from "./ids";
-import { planLimit, isPlan, type PlanId } from "./plans";
-import type { Activity, Bot, Member, OrgSummary, Overview, Role, Source, Workspace } from "./types";
-import { defaultWidget, sanitizeWidget, type WidgetLook } from "./widget";
+import { getSql, type Sql } from "../db.ts";
+import { AppError } from "./errors.ts";
+import { chunkText } from "./chunk.ts";
+import { id, publicId } from "./ids.ts";
+import { planLimit, isPlan, type PlanId } from "./plans.ts";
+import type { Activity, Bot, Member, OrgSummary, Overview, Role, Source, Workspace } from "./types.ts";
+import { defaultWidget, sanitizeWidget, type WidgetLook } from "./widget.ts";
 
 type BotRecord = {
   id: string;
@@ -211,11 +211,19 @@ export async function loadWorkspace(userId: string): Promise<Workspace> {
   };
 }
 
-export async function requireOrg(userId: string, orgId: string, write = false): Promise<OrgSummary> {
+export async function requireOrg(
+  userId: string,
+  orgId: string,
+  minRole: Role | boolean = "member",
+): Promise<OrgSummary> {
   const workspace = await ensureWorkspace(userId);
   const org = workspace.orgs.find((item) => item.id === orgId);
   if (!org) throw new AppError("You do not have access to that workspace", 403);
-  if (write && org.role === "member") {
+  const roleNeeded = minRole === true ? "admin" : minRole === false ? "member" : minRole;
+  if (roleNeeded === "owner" && org.role !== "owner") {
+    throw new AppError("Only a workspace owner has permission to perform this action", 403);
+  }
+  if (roleNeeded === "admin" && org.role === "member") {
     throw new AppError("You do not have permission to change this workspace", 403);
   }
   return org;
@@ -458,8 +466,10 @@ export async function listMembers(userId: string, orgId: string): Promise<Member
 }
 
 export async function addMember(userId: string, orgId: string, email: string, role: Role) {
-  await requireOrg(userId, orgId, true);
-  if (role === "owner") throw new AppError("Transfer ownership is not available");
+  const org = await requireOrg(userId, orgId, "admin");
+  if (role === "owner" && org.role !== "owner") {
+    throw new AppError("Only a workspace owner can assign owner role", 403);
+  }
   const database = await db();
   const found = await database<{ id: string }>`
     select id from "user" where lower(email) = lower(${email})
@@ -489,8 +499,8 @@ export async function addMember(userId: string, orgId: string, email: string, ro
   });
 }
 
-export async function removeMember(userId: string, orgId: string, memberId: string) {
-  await requireOrg(userId, orgId, true);
+export async function updateMemberRole(userId: string, orgId: string, memberId: string, newRole: Role) {
+  const org = await requireOrg(userId, orgId, "admin");
   const database = await db();
   const rows = await database<{ id: string; user_id: string; role: string }>`
     select id, user_id, role from organization_members
@@ -498,13 +508,69 @@ export async function removeMember(userId: string, orgId: string, memberId: stri
   `;
   const member = rows[0];
   if (!member) throw new AppError("Member not found", 404);
+
+  if (member.user_id === userId) {
+    throw new AppError("You cannot change your own role", 400);
+  }
+
+  if (member.role === "owner" && org.role !== "owner") {
+    throw new AppError("Only a workspace owner can change an owner's role", 403);
+  }
+
+  if (newRole === "owner" && org.role !== "owner") {
+    throw new AppError("Only a workspace owner can promote a member to owner", 403);
+  }
+
+  if (member.role === "owner" && newRole !== "owner") {
+    const owners = await database<{ n: number }>`
+      select count(*)::int as n from organization_members
+      where organization_id = ${orgId} and role = 'owner'
+    `;
+    if (Number(owners[0]?.n ?? 0) <= 1) {
+      throw new AppError("The last owner cannot be demoted", 400);
+    }
+  }
+
+  await database`
+    update organization_members set role = ${newRole}
+    where id = ${memberId} and organization_id = ${orgId}
+  `;
+
+  await audit(database, {
+    organizationId: orgId,
+    actorId: userId,
+    action: "member.update_role",
+    target: member.user_id,
+    detail: `${member.role} -> ${newRole}`,
+  });
+}
+
+export async function removeMember(userId: string, orgId: string, memberId: string) {
+  const org = await requireOrg(userId, orgId, "admin");
+  const database = await db();
+  const rows = await database<{ id: string; user_id: string; role: string }>`
+    select id, user_id, role from organization_members
+    where id = ${memberId} and organization_id = ${orgId}
+  `;
+  const member = rows[0];
+  if (!member) throw new AppError("Member not found", 404);
+
+  if (member.user_id === userId) {
+    throw new AppError("You cannot remove yourself from the workspace", 400);
+  }
+
+  if (member.role === "owner" && org.role !== "owner") {
+    throw new AppError("Only a workspace owner can remove another owner", 403);
+  }
+
   if (member.role === "owner") {
     const owners = await database<{ n: number }>`
       select count(*)::int as n from organization_members
       where organization_id = ${orgId} and role = 'owner'
     `;
-    if (Number(owners[0]?.n ?? 0) <= 1) throw new AppError("The last owner cannot be removed");
+    if (Number(owners[0]?.n ?? 0) <= 1) throw new AppError("The last owner cannot be removed", 400);
   }
+
   await database`delete from organization_members where id = ${member.id}`;
   await audit(database, {
     organizationId: orgId,

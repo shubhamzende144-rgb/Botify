@@ -71,6 +71,24 @@ export const getMembers = createServerFn({ method: "POST" })
     return run(() => listMembers(context.userId, data.orgId));
   });
 
+export const changeMemberRole = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) =>
+    parse(
+      z.object({
+        orgId: idSchema,
+        memberId: idSchema,
+        role: z.enum(["owner", "admin", "member"]),
+      }),
+      input,
+    ),
+  )
+  .handler(async ({ context, data }) => {
+    const { updateMemberRole } = await import("./access.server");
+    await run(() => updateMemberRole(context.userId, data.orgId, data.memberId, data.role));
+    return { ok: true as const };
+  });
+
 export const inviteMember = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) =>
@@ -78,15 +96,46 @@ export const inviteMember = createServerFn({ method: "POST" })
       z.object({
         orgId: idSchema,
         email: z.string().trim().email().max(160),
-        role: z.enum(["admin", "member"]),
+        role: z.enum(["owner", "admin", "member"]),
       }),
       input,
     ),
   )
   .handler(async ({ context, data }) => {
-    const { addMember } = await import("./access.server");
-    await run(() => addMember(context.userId, data.orgId, data.email, data.role));
+    const { createInvitation } = await import("./invitations.server");
+    return run(() => createInvitation(context.userId, data.orgId, data.email, data.role));
+  });
+
+export const getInvitations = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => parse(z.object({ orgId: idSchema }), input))
+  .handler(async ({ context, data }) => {
+    const { listInvitations } = await import("./invitations.server");
+    return run(() => listInvitations(context.userId, data.orgId));
+  });
+
+export const cancelTeamInvitation = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => parse(z.object({ orgId: idSchema, invitationId: idSchema }), input))
+  .handler(async ({ context, data }) => {
+    const { cancelInvitation } = await import("./invitations.server");
+    await run(() => cancelInvitation(context.userId, data.orgId, data.invitationId));
     return { ok: true as const };
+  });
+
+export const getInvitationInfo = createServerFn({ method: "POST" })
+  .validator((input: unknown) => parse(z.object({ token: z.string().min(16).max(200) }), input))
+  .handler(async ({ data }) => {
+    const { getInvitationDetails } = await import("./invitations.server");
+    return run(() => getInvitationDetails(data.token));
+  });
+
+export const acceptInvitationLink = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => parse(z.object({ token: z.string().min(16).max(200) }), input))
+  .handler(async ({ context, data }) => {
+    const { acceptInvitation } = await import("./invitations.server");
+    return run(() => acceptInvitation(context.userId, data.token));
   });
 
 export const dropMember = createServerFn({ method: "POST" })
