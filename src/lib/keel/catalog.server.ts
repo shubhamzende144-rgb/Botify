@@ -25,7 +25,8 @@ export async function searchCatalog(orgId: string, botId: string, question: stri
   if (!rows.length) return [];
   let matching = rows.filter(r => {
     const price = r.price === null ? null : Number(r.price);
-    if (filters.budget !== null && (price === null || price >= filters.budget)) return false;
+    if (filters.maxBudget !== null && (price === null || price >= filters.maxBudget)) return false;
+    if (filters.minBudget !== null && (price === null || price < filters.minBudget)) return false;
     if (!terms.length) return true;
     const text = `${r.name} ${r.description} ${r.category} ${r.variants}`.toLowerCase();
     return terms.some(term => text.includes(term));
@@ -39,7 +40,7 @@ export async function searchCatalog(orgId: string, botId: string, question: stri
       return scoreB - scoreA;
     });
   }
-  if (!matching.length && filters.budget === null) {
+  if (!matching.length && filters.maxBudget === null && filters.minBudget === null) {
     matching = rows;
   }
   return matching.slice(0, Math.min(8, Math.max(1, limit))).map((r) => ({ id:r.id,name:r.name,description:r.description.slice(0,240),price:r.price,currency:r.currency,imageUrl:r.image_url,productUrl:r.product_url,availability:r.availability }));

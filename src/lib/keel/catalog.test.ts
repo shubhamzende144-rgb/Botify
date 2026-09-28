@@ -20,7 +20,8 @@ test("CSV catalog parser accepts quoted fields", () => {
 
 test("recommendation filters extract a budget and product attributes without inventing values", () => {
   const filters = productFilters("Suggest a blue laptop for coding under ₹50,000");
-  assert.equal(filters.budget, 50000);
+  assert.equal(filters.maxBudget, 50000);
+  assert.equal(filters.minBudget, null);
   assert.deepEqual(filters.color, ["blue"]);
   assert.ok(filters.use.includes("coding"));
   assert.ok(filters.category.includes("laptop"));
@@ -36,10 +37,14 @@ test("recommendation filters ignore common question words like what, have, sell,
 });
 
 test("recommendation filters understand various price formats", () => {
-  assert.equal(productFilters("give product under 600").budget, 600);
-  assert.equal(productFilters("under $600").budget, 600);
-  assert.equal(productFilters("below 600 dollars").budget, 600);
-  assert.equal(productFilters("under 600 $").budget, 600);
-  assert.equal(productFilters("under $600.50").budget, 600.50);
-  assert.equal(productFilters("less than ₹1,200").budget, 1200);
+  assert.equal(productFilters("give product under 600").maxBudget, 600);
+  assert.equal(productFilters("under $600").maxBudget, 600);
+  assert.equal(productFilters("below 600 dollars").maxBudget, 600);
+  assert.equal(productFilters("under 600 $").maxBudget, 600);
+  assert.equal(productFilters("under $600.50").maxBudget, 600.50);
+  assert.equal(productFilters("less than ₹1,200").maxBudget, 1200);
+  
+  const between = productFilters("between $100 and $500");
+  assert.equal(between.minBudget, 100);
+  assert.equal(between.maxBudget, 500);
 });

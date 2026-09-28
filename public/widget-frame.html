@@ -21,6 +21,16 @@
     input { min-width: 0; flex: 1; height: 44px; padding: 0 14px; border: 1px solid var(--line, #ddd); border-radius: 999px; background: transparent; color: inherit; }
     form button { height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--accent, #111); color: var(--on, #fff); cursor: pointer; font-weight: 650; }
     .error { color: #a32828; }
+    .products-grid { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .product-card { display: flex; flex-direction: row; gap: 12px; border: 1px solid var(--line, #ece7df); padding: 8px; border-radius: 8px; background: var(--bg, #fff); color: var(--ink, #161616); text-decoration: none; align-items: stretch; }
+    .product-card:hover { border-color: var(--accent, #111); }
+    .product-img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; background: #f0f0f0; flex-shrink: 0; }
+    .product-info { display: flex; flex-direction: column; justify-content: flex-start; flex: 1; min-width: 0; }
+    .product-title { font-weight: 600; font-size: 13px; margin: 0; line-height: 1.2; text-overflow: ellipsis; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .product-price { font-size: 12px; color: var(--accent, #111); font-weight: 500; margin-top: 4px; }
+    .product-avail { font-size: 11px; margin-top: 2px; color: #15803d; }
+    .product-avail.out { color: #b91c1c; }
+    .product-btn { display: inline-block; font-size: 11px; font-weight: 600; text-transform: uppercase; background: var(--accent, #111); color: var(--on, #fff); padding: 4px 8px; border-radius: 4px; align-self: flex-start; margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -95,6 +105,50 @@
         if (!response.ok) { pending.textContent = response.body?.error || "Could not answer that."; pending.classList.add("error"); return; }
         conversationId = response.body.conversationId || conversationId;
         pending.textContent = response.body.answer || "I could not find an answer.";
+        
+        if (response.body.products && response.body.products.length > 0) {
+          const grid = document.createElement("div");
+          grid.className = "products-grid";
+          
+          for (const p of response.body.products) {
+            const card = document.createElement("a");
+            card.className = "product-card";
+            card.href = p.productUrl || "#";
+            card.target = "_blank";
+            
+            const img = document.createElement("img");
+            img.className = "product-img";
+            img.src = p.imageUrl || "https://placehold.co/100x100?text=No+Image";
+            img.alt = p.name || "Product";
+            
+            const info = document.createElement("div");
+            info.className = "product-info";
+            
+            const title = document.createElement("div");
+            title.className = "product-title";
+            title.textContent = p.name || "Product Name";
+            
+            const price = document.createElement("div");
+            price.className = "product-price";
+            price.textContent = p.price != null ? `${p.currency || '$'}${p.price}` : "";
+            
+            const avail = document.createElement("div");
+            const isOut = p.availability === "out_of_stock";
+            avail.className = "product-avail" + (isOut ? " out" : "");
+            avail.textContent = isOut ? "Out of Stock" : "In Stock";
+            
+            const btn = document.createElement("span");
+            btn.className = "product-btn";
+            btn.textContent = "View";
+            
+            info.append(title, price, avail, btn);
+            card.append(img, info);
+            grid.append(card);
+          }
+          
+          pending.append(grid);
+          log.scrollTop = log.scrollHeight;
+        }
       });
 
       loadConfig().catch((error) => add("assistant", error.message || "The assistant could not be loaded."));

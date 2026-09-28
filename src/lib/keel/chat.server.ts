@@ -207,8 +207,7 @@ export async function answerQuestion(input: {
         answer = toPlainAnswer(generated.text);
         unanswered = looksUnanswered(answer);
       } else if (products.length > 0) {
-        const lines = products.map((p) => `• ${p.name}${p.price ? ` - ${p.price} ${p.currency || ""}` : ""}`);
-        answer = `Here are matching products from our catalog:\n\n${lines.join("\n")}`;
+        answer = "Here are matching products from our catalog:";
         unanswered = false;
       } else if (generated.missingKey) {
         answer = "Answer generation is not available right now. Please try again later.";
