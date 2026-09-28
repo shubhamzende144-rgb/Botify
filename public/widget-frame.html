@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Chat assistant</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { display: flex; flex-direction: column; overflow: hidden; background: #fff; color: #161616; border: 1px solid #ece7df; border-radius: 22px; }
+    header { display: flex; align-items: center; gap: 10px; padding: 14px; background: var(--accent, #111); color: var(--on, #fff); }
+    header strong { flex: 1; font-size: 15px; }
+    header button { width: 32px; height: 32px; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 18px; }
+    #welcome { margin: 2px 0 0; font-size: 12px; opacity: .85; }
+    #log { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--bg, #fff); }
+    .message { max-width: 86%; padding: 10px 12px; border-radius: 16px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+    .user { align-self: flex-end; background: var(--accent, #111); color: var(--on, #fff); border-bottom-right-radius: 4px; }
+    .assistant { align-self: flex-start; background: var(--bubble, #f4f1ea); color: var(--ink, #161616); border-bottom-left-radius: 4px; }
+    form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line, #ece7df); background: var(--bg, #fff); }
+    input { min-width: 0; flex: 1; height: 44px; padding: 0 14px; border: 1px solid var(--line, #ddd); border-radius: 999px; background: transparent; color: inherit; }
+    form button { height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--accent, #111); color: var(--on, #fff); cursor: pointer; font-weight: 650; }
+    .error { color: #a32828; }
+  </style>
+</head>
+<body>
+  <header><div><strong id="name">Chat</strong><p id="welcome" hidden></p></div><button id="close" type="button" aria-label="Close">x</button></header>
+  <main id="log" aria-live="polite"></main>
+  <form id="form"><input id="input" aria-label="Message" placeholder="Write a message" maxlength="2000"><button type="submit">Send</button></form>
+  <script>
+    (() => {
+      const params = new URLSearchParams(location.search);
+      const botId = params.get("bot");
+      if (!botId || window.parent === window) return;
+      const parentOrigin = document.referrer ? new URL(document.referrer).origin : null;
+      const log = document.getElementById("log");
+      const form = document.getElementById("form");
+      const input = document.getElementById("input");
+      const name = document.getElementById("name");
+      const welcome = document.getElementById("welcome");
+      let requestNumber = 0;
+      let conversationId = null;
+
+      function add(role, text) {
+        const node = document.createElement("div");
+        node.className = `message ${role}`;
+        node.textContent = text;
+        log.append(node);
+        log.scrollTop = log.scrollHeight;
+        return node;
+      }
+
+      function request(action, payload) {
+        return new Promise((resolve) => {
+          const requestId = String(++requestNumber);
+          const listener = (event) => {
+            if (event.source !== window.parent || event.origin !== location.origin || event.data?.type !== "keel:response" || event.data.requestId !== requestId) return;
+            window.removeEventListener("message", listener);
+            resolve(event.data);
+          };
+          window.addEventListener("message", listener);
+          window.parent.postMessage({ type: "keel:request", requestId, action, payload }, location.origin);
+        });
+      }
+
+      async function loadConfig() {
+        const response = await request("config");
+        if (!response.ok) throw new Error(response.body?.error || "The assistant could not be loaded.");
+        const config = response.body;
+        name.textContent = config.name || "Chat";
+        if (config.welcome) { welcome.hidden = false; welcome.textContent = config.welcome; }
+        const accent = /^#[0-9a-fA-F]{6}$/.test(config.accent || "") ? config.accent : "#111111";
+        document.documentElement.style.setProperty("--accent", accent);
+        document.documentElement.style.setProperty("--on", "#fff");
+        if (config.theme === "dark") {
+          document.documentElement.style.setProperty("--bg", "#161616");
+          document.documentElement.style.setProperty("--ink", "#f6f3ee");
+          document.documentElement.style.setProperty("--bubble", "#242424");
+          document.documentElement.style.setProperty("--line", "#2c2c2c");
+          document.documentElement.style.setProperty("color-scheme", "dark");
+        }
+        add("assistant", config.greeting || "Ask a question.");
+      }
+
+      document.getElementById("close").addEventListener("click", () => window.parent.postMessage({ type: "keel:request", action: "close" }, location.origin));
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = input.value.trim();
+        if (!message) return;
+        input.value = "";
+        add("user", message);
+        const pending = add("assistant", "...");
+        const response = await request("chat", { message, conversationId });
+        if (!response.ok) { pending.textContent = response.body?.error || "Could not answer that."; pending.classList.add("error"); return; }
+        conversationId = response.body.conversationId || conversationId;
+        pending.textContent = response.body.answer || "I could not find an answer.";
+      });
+
+      loadConfig().catch((error) => add("assistant", error.message || "The assistant could not be loaded."));
+    })();
+  </script>
+</body>
+</html>
