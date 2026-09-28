@@ -55,14 +55,14 @@ function AcceptInvitePage() {
       if (isPlatformInvite) {
         await acceptPlatformInvitationLink({ data: { token } });
         toast.success("Joined platform team successfully!");
-        navigate({ to: "/app/admin" });
+        window.location.href = "/app/admin";
       } else {
         const result = await acceptInvitationLink({ data: { token } });
         if (typeof localStorage !== "undefined") {
           localStorage.setItem("keel-org", result.organizationId);
         }
         toast.success(`Joined ${result.organizationName} successfully!`);
-        navigate({ to: "/app" });
+        window.location.href = "/app";
       }
     } catch (err: unknown) {
       toast.error(errText(err));

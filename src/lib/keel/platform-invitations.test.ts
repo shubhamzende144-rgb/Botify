@@ -102,10 +102,11 @@ test("Platform Admin Invitations Test Suite", async (t) => {
   });
 
   await t.test("4. Reused platform token rejection", async () => {
-    const invite = await createPlatformInvitation(superAdminId, `reuse_p_${Date.now()}@example.com`);
+    const email = `reuse_p_${Date.now()}@example.com`;
+    const invite = await createPlatformInvitation(superAdminId, email);
     const rawToken = invite.inviteUrl!.split("token=")[1]!;
     const newId = `usr_new_${Date.now()}`;
-    await seedUser(newId, `reuse_p_${Date.now()}@example.com`, "New");
+    await seedUser(newId, email, "New");
 
     await acceptPlatformInvitation(newId, rawToken);
 
@@ -117,10 +118,11 @@ test("Platform Admin Invitations Test Suite", async (t) => {
   });
 
   await t.test("5. Expired platform token handling", async () => {
-    const invite = await createPlatformInvitation(superAdminId, `exp_p_${Date.now()}@example.com`);
+    const email = `exp_p_${Date.now()}@example.com`;
+    const invite = await createPlatformInvitation(superAdminId, email);
     const rawToken = invite.inviteUrl!.split("token=")[1]!;
     const expId = `usr_exp_${Date.now()}`;
-    await seedUser(expId, `exp_p_${Date.now()}@example.com`, "Exp");
+    await seedUser(expId, email, "Exp");
 
     // Expire it
     await database`

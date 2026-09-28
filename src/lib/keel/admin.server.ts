@@ -458,6 +458,10 @@ export async function acceptPlatformInvitation(userId: string, rawToken: string)
   const user = users[0];
   if (!user) throw new AppError("Authenticated user account not found", 401);
 
+  if (!user.email || user.email.toLowerCase() !== invite.email.toLowerCase()) {
+    throw new AppError(`You must sign in with ${invite.email} to accept this invitation.`);
+  }
+
   const display = user.name?.trim() || user.email?.split("@")[0] || "Admin";
   
   await database`

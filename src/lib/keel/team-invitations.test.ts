@@ -102,15 +102,19 @@ test("Team Invitations & Access Control Test Suite", async (t) => {
   });
 
   await t.test("3. Reused invitation token rejection", async () => {
-    const invite = await createInvitation(ownerId, orgId, `reused_${Date.now()}@example.com`, "member");
+    const email = `reused_${Date.now()}@example.com`;
+    const invite = await createInvitation(ownerId, orgId, email, "member");
     const rawToken = invite.inviteUrl!.split("token=")[1]!;
+    
+    const newId = `usr_new_${Date.now()}`;
+    await seedUser(newId, email, "Reused User");
 
     // First acceptance succeeds
-    await acceptInvitation(inviteeId, rawToken);
+    await acceptInvitation(newId, rawToken);
 
     // Second acceptance with same token fails
     await assert.rejects(
-      async () => acceptInvitation(inviteeId, rawToken),
+      async () => acceptInvitation(newId, rawToken),
       (err: Error) => err.message.includes("already been accepted"),
     );
   });
@@ -119,6 +123,9 @@ test("Team Invitations & Access Control Test Suite", async (t) => {
     const expiredEmail = `expired_${Date.now()}@example.com`;
     const invite = await createInvitation(ownerId, orgId, expiredEmail, "member");
     const rawToken = invite.inviteUrl!.split("token=")[1]!;
+
+    const expId = `usr_exp_${Date.now()}`;
+    await seedUser(expId, expiredEmail, "Expired User");
 
     // Manually expire the invitation in DB
     await database`
@@ -129,7 +136,7 @@ test("Team Invitations & Access Control Test Suite", async (t) => {
 
     // Attempting to accept expired invitation fails
     await assert.rejects(
-      async () => acceptInvitation(inviteeId, rawToken),
+      async () => acceptInvitation(expId, rawToken),
       (err: Error) => err.message.includes("expired"),
     );
   });
