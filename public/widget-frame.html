@@ -33,6 +33,7 @@
       const botId = params.get("bot");
       if (!botId || window.parent === window) return;
       const parentOrigin = document.referrer ? new URL(document.referrer).origin : null;
+      const targetOrigin = parentOrigin || "*";
       const log = document.getElementById("log");
       const form = document.getElementById("form");
       const input = document.getElementById("input");
@@ -59,7 +60,7 @@
             resolve(event.data);
           };
           window.addEventListener("message", listener);
-          window.parent.postMessage({ type: "keel:request", requestId, action, payload }, location.origin);
+          window.parent.postMessage({ type: "keel:request", requestId, action, payload }, targetOrigin);
         });
       }
 
@@ -82,7 +83,7 @@
         add("assistant", config.greeting || "Ask a question.");
       }
 
-      document.getElementById("close").addEventListener("click", () => window.parent.postMessage({ type: "keel:request", action: "close" }, location.origin));
+      document.getElementById("close").addEventListener("click", () => window.parent.postMessage({ type: "keel:request", action: "close" }, targetOrigin));
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         const message = input.value.trim();

@@ -27,6 +27,8 @@ test("iframe UI uses the parent bridge for public API calls", () => {
   assert.match(source, /keel:request/);
   assert.match(source, /keel:response/);
   assert.match(source, /location\.origin/);
+  assert.match(source, /targetOrigin/);
+  assert.match(source, /parentOrigin \|\| "\*"/);
   assert.match(source, /publicBotId/);
 });
 
