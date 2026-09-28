@@ -14,10 +14,19 @@ test("widget file is isolated and does not embed secrets", () => {
   const source = readFileSync(new URL("../../../public/widget.js", import.meta.url), "utf8");
   assert.match(source, /attachShadow/);
   assert.match(source, /data-bot-id|dataset\.botId/);
-  assert.match(source, /\/api\/public\/lead/);
-  assert.match(source, /View product/);
-  assert.match(source, /product\.imageUrl/);
-  assert.match(source, /referrerPolicy = "no-referrer"/);
+  assert.match(source, /widget-frame\.html/);
+  assert.match(source, /postMessage/);
+  assert.match(source, /event\.source === frame\.contentWindow/);
+  assert.match(source, /event\.origin === widgetOrigin/);
+  assert.doesNotMatch(source, /service_role|SUPABASE_SERVICE|DATABASE_URL/);
+});
+
+test("iframe UI uses the parent bridge for public API calls", () => {
+  const source = readFileSync(new URL("../../../public/widget-frame.html", import.meta.url), "utf8");
+  assert.match(source, /keel:request/);
+  assert.match(source, /keel:response/);
+  assert.match(source, /location\.origin/);
+  assert.match(source, /publicBotId/);
   assert.doesNotMatch(source, /service_role|SUPABASE_SERVICE|DATABASE_URL/);
 });
 

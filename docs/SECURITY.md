@@ -4,6 +4,7 @@
 - Bot, source, conversation, and connector reads join through `organization_members`.
 - Members can use the playground. They cannot edit bots, sources, or connectors.
 - Widget and hosted chat use the public id. Allowed domains are checked against the site hostname, so a saved host matches that host on any port. The app host can always preview. Once “allow any website” is off, a request with no Origin header is refused.
+- The external embed is a launcher plus an iframe. A host CSP must allow the Botify origin in `script-src` and `frame-src`; API requests remain in the host script so `connect-src` must also allow the Botify origin. The iframe only accepts messages from its exact parent window and Botify origin.
 - Uploads are limited to PDF, DOCX, TXT, MD, CSV, and JSON. A `text/*` content type is not enough to accept HTML or other files.
 - Rate limit defaults to 20 chats per minute per playground user or per widget visitor hash. Monthly plan limits apply before the model is called.
 - Website and connector fetches reject localhost, private ranges, link-local and metadata addresses, credentialed URLs, and unexpected ports. Redirects are checked again.
