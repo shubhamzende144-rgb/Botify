@@ -25,7 +25,7 @@ export async function searchCatalog(orgId: string, botId: string, question: stri
   if (!rows.length) return [];
   let matching = rows.filter(r => {
     const price = r.price === null ? null : Number(r.price);
-    if (filters.budget !== null && (price === null || price > filters.budget)) return false;
+    if (filters.budget !== null && (price === null || price >= filters.budget)) return false;
     if (!terms.length) return true;
     const text = `${r.name} ${r.description} ${r.category} ${r.variants}`.toLowerCase();
     return terms.some(term => text.includes(term));

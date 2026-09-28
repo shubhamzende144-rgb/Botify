@@ -34,3 +34,12 @@ test("recommendation filters ignore common question words like what, have, sell,
   assert.equal(filters.category.includes("sell"), false);
   assert.equal(filters.category.includes("store"), false);
 });
+
+test("recommendation filters understand various price formats", () => {
+  assert.equal(productFilters("give product under 600").budget, 600);
+  assert.equal(productFilters("under $600").budget, 600);
+  assert.equal(productFilters("below 600 dollars").budget, 600);
+  assert.equal(productFilters("under 600 $").budget, 600);
+  assert.equal(productFilters("under $600.50").budget, 600.50);
+  assert.equal(productFilters("less than ₹1,200").budget, 1200);
+});
