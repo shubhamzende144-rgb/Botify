@@ -31,24 +31,42 @@ export async function importCatalogCsv(userId: string, botId: string, csv: strin
 export async function listCatalog(userId: string, botId: string): Promise<ProductCard[]> { const bot = await requireBot(userId, botId, false); return searchCatalog(bot.organizationId, bot.id, "", 24); }
 export async function searchCatalog(orgId: string, botId: string, question: string, limit = 4, excludeIds: string[] = []): Promise<ProductCard[]> {
   const dbx = await db(); const filters=productFilters(question); const terms = [...filters.category,...filters.use];
-  
-  const productRows = await dbx<{id:string;name:string;description:string;category:string;vendor:string;tags:string;price:string|null;currency:string;image_url:string|null;product_url:string|null;availability:string}>`
-    select id,name,description,category,vendor,tags,price::text,currency,image_url,product_url,availability from catalog_products
-    where organization_id=${orgId} and bot_id=${botId}
-    ${excludeIds.length > 0 ? dbx`and id != all(${excludeIds})` : dbx``}
-  `;
+
+  // Query catalog_products — if vendor/tags columns are missing (pre-migration 0009),
+  // fall back to a query without those columns so production doesn't 500.
+  let productRows: {id:string;name:string;description:string;category:string;vendor:string;tags:string;price:string|null;currency:string;image_url:string|null;product_url:string|null;availability:string}[] = [];
+  try {
+    productRows = await dbx<{id:string;name:string;description:string;category:string;vendor:string;tags:string;price:string|null;currency:string;image_url:string|null;product_url:string|null;availability:string}>`
+      select id,name,description,category,vendor,tags,price::text,currency,image_url,product_url,availability from catalog_products
+      where organization_id=${orgId} and bot_id=${botId}
+      ${excludeIds.length > 0 ? dbx`and id != all(${excludeIds})` : dbx``}
+    `;
+  } catch {
+    // vendor/tags columns not yet present (migration 0009 pending) — fall back
+    productRows = await dbx<{id:string;name:string;description:string;category:string;vendor:string;tags:string;price:string|null;currency:string;image_url:string|null;product_url:string|null;availability:string}>`
+      select id,name,description,category,''::text as vendor,'[]'::text as tags,price::text,currency,image_url,product_url,availability from catalog_products
+      where organization_id=${orgId} and bot_id=${botId}
+      ${excludeIds.length > 0 ? dbx`and id != all(${excludeIds})` : dbx``}
+    `;
+  }
 
   if (!productRows.length) return [];
 
-  // get all variants for these products
+  // get all variants for these products — if catalog_variants doesn't exist yet
+  // (migration 0009 pending) treat all products as having no structured variants.
   const productIds = productRows.map(r => r.id);
   let variantRows: {id:string;product_id:string;title:string;size:string;color:string;price:string|null;inventory_quantity:number}[] = [];
   if (productIds.length > 0) {
-    variantRows = await dbx`
-      select id, product_id, title, size, color, price::text, inventory_quantity
-      from catalog_variants
-      where product_id = any(${productIds})
-    `;
+    try {
+      variantRows = await dbx`
+        select id, product_id, title, size, color, price::text, inventory_quantity
+        from catalog_variants
+        where product_id = any(${productIds})
+      `;
+    } catch {
+      // catalog_variants table not yet present (migration 0009 pending) — skip variant filtering
+      variantRows = [];
+    }
   }
   
   // group variants by product
@@ -71,14 +89,16 @@ export async function searchCatalog(orgId: string, botId: string, question: stri
     if (filters.maxBudget !== null && (minPrice === null || minPrice >= filters.maxBudget)) return false;
     if (filters.minBudget !== null && (minPrice === null || minPrice < filters.minBudget)) return false;
     
-    // Check sizes and colors against actual variants
-    if (filters.size.length > 0) {
-      const hasSize = filters.size.some(size => productVariants.some(v => v.size.toLowerCase().includes(size)));
-      if (!hasSize) return false;
-    }
-    if (filters.color.length > 0) {
-      const hasColor = filters.color.some(color => productVariants.some(v => v.color.toLowerCase().includes(color)));
-      if (!hasColor) return false;
+    // Check sizes and colors against actual variants (only when variants are loaded)
+    if (variantRows.length > 0) {
+      if (filters.size.length > 0) {
+        const hasSize = filters.size.some(size => productVariants.some(v => v.size.toLowerCase().includes(size)));
+        if (!hasSize) return false;
+      }
+      if (filters.color.length > 0) {
+        const hasColor = filters.color.some(color => productVariants.some(v => v.color.toLowerCase().includes(color)));
+        if (!hasColor) return false;
+      }
     }
 
     if (!terms.length) return true;
