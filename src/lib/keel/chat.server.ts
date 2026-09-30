@@ -142,9 +142,33 @@ export async function answerQuestion(input: {
   const used = await messagesThisMonth(database, input.bot.organizationId);
   if (used >= monthly) throw new AppError("This workspace has reached its monthly message limit", 429);
 
+  let excludeIds: string[] = [];
+  let conversationId = input.conversationId ?? null;
+  if (conversationId && !/^[a-z][a-z0-9_]{4,80}$/.test(conversationId)) conversationId = null;
+
+  if (conversationId && (question.toLowerCase().includes("more") || question.toLowerCase().includes("next") || question.toLowerCase().includes("else"))) {
+    const prevRetrieved = await database<{ retrieved: string }>`
+      select retrieved from messages 
+      where conversation_id = ${conversationId} and role = 'assistant' 
+      order by created_at desc limit 10
+    `;
+    for (const r of prevRetrieved) {
+      try {
+        const parsed = JSON.parse(r.retrieved) as {score?: number, snippet?: string}[];
+        if (Array.isArray(parsed)) {
+          parsed.forEach(item => {
+            if (item.score === 999 && item.snippet) {
+              excludeIds.push(item.snippet);
+            }
+          });
+        }
+      } catch {}
+    }
+  }
+
   const intent = classifyIntent(question);
   const directReply = directIntentReply(intent, input.bot.name);
-  const products = directReply ? [] : await searchCatalog(input.bot.organizationId, input.bot.id, question);
+  const products = directReply ? [] : await searchCatalog(input.bot.organizationId, input.bot.id, question, 4, excludeIds);
 
   const rows = directReply ? [] : await database<{
     id: string;
@@ -232,7 +256,6 @@ export async function answerQuestion(input: {
         snippet: snippet(hit.content),
       }));
 
-  let conversationId = input.conversationId ?? null;
   if (conversationId && !/^[a-z][a-z0-9_]{4,80}$/.test(conversationId)) conversationId = null;
   if (conversationId) {
     const owned = await database<{ id: string }>`
@@ -267,13 +290,20 @@ export async function answerQuestion(input: {
     )
   `;
   const messageId = id("msg");
+  const retrievedForDB = input.includeRetrieved ? hits.map((hit) => ({ title: hit.title, url: hit.sourceUrl, snippet: snippet(hit.content), score: hit.score })) : [];
+  if (products.length > 0) {
+    products.forEach(p => {
+      retrievedForDB.push({ title: p.name, url: p.productUrl, snippet: p.id, score: 999 });
+    });
+  }
+
   await database`
     insert into messages (
       id, conversation_id, organization_id, bot_id, role, content, citations, retrieved, unanswered, token_estimate
     ) values (
       ${messageId}, ${conversationId}, ${input.bot.organizationId}, ${input.bot.id}, 'assistant', ${answer},
       ${JSON.stringify(citations)},
-      ${JSON.stringify(input.includeRetrieved ? hits.map((hit) => ({ title: hit.title, url: hit.sourceUrl, snippet: snippet(hit.content), score: hit.score })) : [])},
+      ${JSON.stringify(retrievedForDB)},
       ${unanswered}, ${tokens}
     )
   `;

@@ -438,7 +438,7 @@ export async function lookupOrder(
       String(config.shop),
       secret.accessToken ?? "",
       `/orders.json?status=any&limit=10&name=${encodeURIComponent(name)}`,
-    );
+    ) as Record<string, unknown>;
     const orders = (payload.orders ?? []) as Record<string, unknown>[];
     const match = orders.find((item) => String(item.email ?? item.contact_email ?? "").toLowerCase() === mail);
     if (match) summary = describeOrder(match);
@@ -632,7 +632,71 @@ function productsToDocs(payload: Record<string, unknown>, key: string, shopDomai
 }
 
 function safeRemoteUrl(value: unknown): string | null { try { const url = new URL(String(value ?? "")); return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null; } catch { return null; } }
-function shopifyCatalog(payload: Record<string, unknown>, shopDomain?: string): CatalogInput[] { return ((payload.products as Record<string,unknown>[] | undefined) ?? []).slice(0,50).map((p) => { const vs=Array.isArray(p.variants)?p.variants as Record<string,unknown>[]:[]; const first=vs[0]??{}; const handle=String(p.handle??p.id??"").trim(); const productUrl=shopDomain&&handle?safeRemoteUrl(`https://${shopDomain}/products/${handle}`):null; return { externalId:String(p.id??p.handle??p.title),name:String(p.title??"Product"),description:String(p.body_html??"").replace(/<[^>]+>/g," "),category:String(p.product_type??""),price:first.price===undefined?null:Number(first.price),currency:"",imageUrl:safeRemoteUrl((p.image as {src?:unknown}|undefined)?.src),productUrl,variants:vs.map(v=>String(v.title??"")).filter(Boolean),availability:vs.some(v=>Number(v.inventory_quantity??0)>0)?"in_stock":"out_of_stock" }; }); }
+function shopifyCatalog(payload: Record<string, unknown>, shopDomain?: string): CatalogInput[] {
+  return ((payload.products as Record<string, unknown>[] | undefined) ?? []).map((p) => {
+    const handle = String(p.handle ?? p.id ?? "").trim();
+    const productUrl = shopDomain && handle ? safeRemoteUrl(`https://${shopDomain}/products/${handle}`) : null;
+    
+    // Parse options to understand what option1, option2, option3 map to
+    const options = Array.isArray(p.options) ? p.options as Record<string, unknown>[] : [];
+    let sizeOptionPosition: string | null = null;
+    let colorOptionPosition: string | null = null;
+    
+    options.forEach(opt => {
+      const name = String(opt.name ?? "").toLowerCase();
+      const pos = `option${opt.position}`;
+      if (name.includes("size")) sizeOptionPosition = pos;
+      else if (name.includes("color") || name.includes("colour") || name.includes("shade")) colorOptionPosition = pos;
+    });
+
+    const vs = Array.isArray(p.variants) ? p.variants as Record<string, unknown>[] : [];
+    const first = vs[0] ?? {};
+    
+    const structuredVariants = vs.map(v => {
+      const vOptions: Record<string, string> = {};
+      options.forEach(opt => {
+        const name = String(opt.name ?? "");
+        const pos = `option${opt.position}`;
+        if (v[pos]) vOptions[name] = String(v[pos]);
+      });
+      
+      const vSize = sizeOptionPosition && v[sizeOptionPosition] ? String(v[sizeOptionPosition]) : undefined;
+      const vColor = colorOptionPosition && v[colorOptionPosition] ? String(v[colorOptionPosition]) : undefined;
+      const vQty = Number(v.inventory_quantity ?? 0);
+      
+      return {
+        externalId: String(v.id ?? v.sku ?? v.title),
+        title: String(v.title ?? ""),
+        sku: String(v.sku ?? ""),
+        price: v.price === undefined ? null : Number(v.price),
+        compareAtPrice: v.compare_at_price === undefined || v.compare_at_price === null ? null : Number(v.compare_at_price),
+        inventoryQuantity: vQty,
+        availability: vQty > 0 ? "in_stock" : "out_of_stock",
+        size: vSize,
+        color: vColor,
+        options: vOptions,
+        imageUrl: safeRemoteUrl((p.image as {src?:unknown}|undefined)?.src),
+        productUrl,
+      };
+    });
+
+    return {
+      externalId: String(p.id ?? p.handle ?? p.title),
+      name: String(p.title ?? "Product"),
+      description: String(p.body_html ?? "").replace(/<[^>]+>/g, " "),
+      category: String(p.product_type ?? ""),
+      vendor: String(p.vendor ?? ""),
+      tags: String(p.tags ?? "").split(",").map(t => t.trim()).filter(Boolean),
+      price: first.price === undefined ? null : Number(first.price),
+      currency: "",
+      imageUrl: safeRemoteUrl((p.image as {src?:unknown}|undefined)?.src),
+      productUrl,
+      variants: vs.map(v => String(v.title ?? "")).filter(Boolean),
+      structuredVariants,
+      availability: vs.some(v => Number(v.inventory_quantity ?? 0) > 0) ? "in_stock" : "out_of_stock"
+    };
+  });
+}
 function wooCatalog(payload: unknown): CatalogInput[] { return (Array.isArray(payload)?payload:[]).slice(0,50).map((p:Record<string,unknown>) => ({ externalId:String(p.id??p.sku??p.name),name:String(p.name??"Product"),description:String(p.description??"").replace(/<[^>]+>/g," "),category:Array.isArray(p.categories)?String((p.categories[0] as {name?:unknown}|undefined)?.name??""):"",price:p.price===undefined?null:Number(p.price),currency:String(p.currency??""),imageUrl:safeRemoteUrl((Array.isArray(p.images)?p.images[0] as {src?:unknown}:undefined)?.src),productUrl:safeRemoteUrl(p.permalink),variants:[],availability:String(p.stock_status??"unknown") })); }
 function genericCatalog(payload: unknown): CatalogInput[] { const list=Array.isArray(payload)?payload:Array.isArray((payload as {products?:unknown[]})?.products)?(payload as {products:unknown[]}).products:Array.isArray((payload as {data?:unknown[]})?.data)?(payload as {data:unknown[]}).data:[]; return list.slice(0,50).flatMap((item,index)=>{if(!item||typeof item!=="object")return [];const p=item as Record<string,unknown>;const n=String(p.name??p.title??"");if(!n)return [];return [{externalId:String(p.id??p.sku??index),name:n,description:String(p.description??""),category:String(p.category??""),price:p.price===undefined?null:Number(p.price),currency:String(p.currency??""),imageUrl:safeRemoteUrl(p.image_url??p.image),productUrl:safeRemoteUrl(p.product_url??p.url??p.link),variants:Array.isArray(p.variants)?p.variants.map(String):[],availability:String(p.availability??p.stock_status??"unknown")}];}); }
 
