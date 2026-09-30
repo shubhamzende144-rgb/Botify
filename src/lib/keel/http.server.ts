@@ -86,9 +86,8 @@ export async function publicChat(request: Request): Promise<Response> {
     return json(request, result, 200, origin);
   } catch (error) {
     if (error instanceof AppError) return json(request, { error: error.message }, error.status, origin);
-    const msg = error instanceof Error ? error.message : String(error);
     console.error("[keel] public chat", error);
-    return json(request, { error: "Something went wrong", _debug: msg }, 500, origin);
+    return json(request, { error: "Something went wrong" }, 500, origin);
   }
 }
 

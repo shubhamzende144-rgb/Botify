@@ -32,22 +32,29 @@ export async function listCatalog(userId: string, botId: string): Promise<Produc
 export async function searchCatalog(orgId: string, botId: string, question: string, limit = 4, excludeIds: string[] = []): Promise<ProductCard[]> {
   const dbx = await db(); const filters=productFilters(question); const terms = [...filters.category,...filters.use];
 
+  const params: unknown[] = [orgId, botId];
+  let excludeClause = "";
+  if (excludeIds.length > 0) {
+    params.push(excludeIds);
+    excludeClause = `and id != all($3)`;
+  }
+
   // Query catalog_products — if vendor/tags columns are missing (pre-migration 0009),
   // fall back to a query without those columns so production doesn't 500.
   let productRows: {id:string;name:string;description:string;category:string;vendor:string;tags:string;price:string|null;currency:string;image_url:string|null;product_url:string|null;availability:string}[] = [];
   try {
-    productRows = await dbx<{id:string;name:string;description:string;category:string;vendor:string;tags:string;price:string|null;currency:string;image_url:string|null;product_url:string|null;availability:string}>`
+    productRows = await dbx.query<{id:string;name:string;description:string;category:string;vendor:string;tags:string;price:string|null;currency:string;image_url:string|null;product_url:string|null;availability:string}>(`
       select id,name,description,category,vendor,tags,price::text,currency,image_url,product_url,availability from catalog_products
-      where organization_id=${orgId} and bot_id=${botId}
-      ${excludeIds.length > 0 ? dbx`and id != all(${excludeIds})` : dbx``}
-    `;
+      where organization_id=$1 and bot_id=$2
+      ${excludeClause}
+    `, params);
   } catch {
     // vendor/tags columns not yet present (migration 0009 pending) — fall back
-    productRows = await dbx<{id:string;name:string;description:string;category:string;vendor:string;tags:string;price:string|null;currency:string;image_url:string|null;product_url:string|null;availability:string}>`
+    productRows = await dbx.query<{id:string;name:string;description:string;category:string;vendor:string;tags:string;price:string|null;currency:string;image_url:string|null;product_url:string|null;availability:string}>(`
       select id,name,description,category,''::text as vendor,'[]'::text as tags,price::text,currency,image_url,product_url,availability from catalog_products
-      where organization_id=${orgId} and bot_id=${botId}
-      ${excludeIds.length > 0 ? dbx`and id != all(${excludeIds})` : dbx``}
-    `;
+      where organization_id=$1 and bot_id=$2
+      ${excludeClause}
+    `, params);
   }
 
   if (!productRows.length) return [];
